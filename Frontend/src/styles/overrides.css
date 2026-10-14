@@ -1,0 +1,41 @@
+/* Readable names for small styles previously written inside JSX. */
+.footer-brand { font-size: 18px; }
+.footer-caption { font-size: 11px; margin-top: 5px; }
+.modal-title { margin: 5px 0 0; }
+.page-eyebrow, .section-eyebrow { margin-bottom: 10px; }
+.cta-eyebrow { color: #99ded0; margin-bottom: 12px; }
+.mini-worker { flex: 1; min-width: 0; }
+.mini-badges { margin-top: 4px; }
+.mini-rating { color: #cb9231; font-size: 12px; }
+.mini-fit { color: var(--teal); font-size: 12px; }
+.filter-heading { display: flex; justify-content: space-between; align-items: center; }
+.reset-button, .text-button { border: 0; background: none; color: var(--teal); font-size: 11px; font-weight: 800; cursor: pointer; }
+.price-slider { width: 100%; accent-color: var(--teal); }
+.text-teal { color: var(--teal); }
+.filter-help { white-space: normal; line-height: 1.6; }
+.rating-stars { color: #cf9636; font-weight: 800; font-size: 12px; }
+.review-count, .worker-experience { font-size: 11px; }
+.worker-description { margin-top: 8px; }
+.result-description { font-size: 12px; margin: 4px 0 0; }
+.empty-search-icon { font-size: 36px; margin-bottom: 11px; }
+.profile-location { font-size: 12px; margin-bottom: 8px; }
+.request-summary { margin: 0; font-size: 12px; }
+.form-grid-no-margin { margin: 0; }
+.auth-description { font-size: 12px; }
+.auth-switch { text-align: center; margin-top: 17px; font-size: 12px; color: var(--muted); }
+.confirmation-label { margin-top: 13px; }
+.ai-side-badge { background: #ffffff22; color: white; }
+.ai-side-title { margin-top: 20px; }
+.ai-example-heading { font-size: 12px; color: #cff2ec; }
+.ai-example-quote { margin: 14px 0; font-size: 16px; font-weight: 730; }
+.booking-bottom { display: flex; justify-content: space-between; gap: 8px; margin-top: 9px; }
+.demo-label { font-size: 11px; color: var(--teal); }
+.upcoming-jobs { margin-top: 18px; }
+.worker-profile-subtitle, .moderation-description { font-size: 12px; }
+.availability-description, .moderation-warning-description { font-size: 11px; margin: 8px 0 0; }
+.profile-progress-title, .moderation-warning-title { font-size: 13px; }
+.profile-progress-track { height: 7px; background: #e9efee; border-radius: 9px; margin: 10px 0 5px; overflow: hidden; }
+.profile-progress-fill { height: 100%; background: #13a98f; width: 85%; }
+.kpi-rating { font-size: 16px; color: #e2aa43; }
+.moderation-warning { background: #fff5e7; }
+.moderation-warning-title { font-size: 12px; }
