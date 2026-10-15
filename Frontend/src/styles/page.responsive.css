@@ -1,0 +1,15 @@
+@media(max-width:1090px) {
+  .container {
+    padding: 0 20px;
+  }
+}
+
+@media(max-width:580px) {
+  .container {
+    padding: 0 16px;
+  }
+
+  .page-head h1 {
+    font-size: 30px;
+  }
+}

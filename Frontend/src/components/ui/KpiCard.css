@@ -1,0 +1,14 @@
+.kpi {
+  padding: 19px;
+}
+
+.kpi .value {
+  font-size: 28px;
+  font-weight: 840;
+  letter-spacing: -1px;
+  margin: 8px 0 3px;
+}
+
+.kpi small {
+  font-weight: 650;
+}

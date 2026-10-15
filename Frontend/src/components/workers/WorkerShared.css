@@ -1,0 +1,45 @@
+/* Styles shared by worker cards, profile dialogs and dashboard records. */
+.avatar {
+  width: 67px;
+  height: 67px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-weight: 900;
+  color: #154e57;
+  font-size: 23px;
+  flex-shrink: 0;
+}
+
+.avatar.a1 {
+  background: #d4f0ef;
+  color: #1e7177;
+}
+
+.avatar.a2 {
+  background: #fde8cf;
+  color: #a75a3e;
+}
+
+.avatar.a3 {
+  background: #e5e2ff;
+  color: #6662b2;
+}
+
+.avatar.a4 {
+  background: #dff2e0;
+  color: #408454;
+}
+
+.avatar.a5 {
+  background: #ffe9ed;
+  color: #ad5673;
+}
+
+.worker-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 9px 0;
+}

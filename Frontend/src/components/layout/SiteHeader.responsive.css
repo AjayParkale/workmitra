@@ -1,0 +1,77 @@
+@media(max-width:1090px) {
+  .navlinks {
+    gap: 0;
+  }
+
+  .navlink {
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+
+  .navright .demo-bar {
+    display: none;
+  }
+}
+
+@media(max-width:810px) {
+  .announce {
+    font-size: 11px;
+  }
+
+  .navline {
+    height: 67px;
+  }
+
+  .menu-toggle {
+    display: block;
+  }
+
+  .navlinks {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 67px;
+    background: #fff;
+    border-top: 1px solid var(--line);
+    padding: 12px 18px;
+    box-shadow: 0 20px 35px #112d3730;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .navlinks.open {
+    display: flex;
+  }
+
+  .navlink {
+    text-align: left;
+    padding: 12px;
+  }
+
+  .navright > .btn {
+    display: none;
+  }
+}
+
+@media(max-width:580px) {
+  .brandname {
+    font-size: 20px;
+  }
+
+  .brandmark {
+    width: 37px;
+    height: 37px;
+  }
+
+  .brandcaption {
+    font-size: 9px;
+  }
+}
+
+@media(max-width:420px) {
+  .navright .btn {
+    font-size: 11px;
+    padding-inline: 9px;
+  }
+}

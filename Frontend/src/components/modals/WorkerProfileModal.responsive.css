@@ -1,0 +1,27 @@
+@media(max-width:580px) {
+  .profile-data {
+    gap: 5px;
+  }
+
+  .profile-data > div {
+    padding: 10px;
+  }
+
+  .profile-data strong {
+    font-size: 13px;
+  }
+
+  .profile-top {
+    align-items: start;
+  }
+
+  .profile-top .avatar {
+    width: 65px;
+    height: 65px;
+    flex-shrink: 0;
+  }
+
+  .profile-top h2 {
+    font-size: 20px;
+  }
+}

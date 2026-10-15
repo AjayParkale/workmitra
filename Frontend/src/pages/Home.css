@@ -1,6 +1,5 @@
-/* Home */
 .hero-bg {
-  background: radial-gradient(circle at 83% 17%,#e3faf1 0,transparent 35%),linear-gradient(140deg,#f9fcfb 0%,#f1fafa 100%);
+  background: radial-gradient(circle at 83% 17%,#e3faf1 0,transparent 35%), linear-gradient(140deg,#f9fcfb 0%,#f1fafa 100%);
   overflow: hidden;
 }
 
@@ -122,7 +121,7 @@
   transform: translate(-50%,-50%);
 }
 
-.orbit:after {
+.orbit::after {
   content: '';
   position: absolute;
   inset: 20%;
@@ -227,9 +226,28 @@
   flex-shrink: 0;
 }
 
+.mini-worker {
+  flex: 1;
+  min-width: 0;
+}
+
 .mini-meta {
   font-size: 11px;
   color: #78929b;
+}
+
+.mini-badges {
+  margin-top: 4px;
+}
+
+.mini-rating {
+  color: #cb9231;
+  font-size: 12px;
+}
+
+.mini-fit {
+  color: var(--teal);
+  font-size: 12px;
 }
 
 .mini-metric {
@@ -409,20 +427,7 @@
   color: #0b6066;
 }
 
-.footer {
-  background: #103340;
-  color: #bdd1d5;
-  padding: 30px 0;
-}
-
-.footer .container {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  font-size: 12px;
-}
-
-.footer .brandname {
-  color: #fff;
+.cta-eyebrow {
+  color: #99ded0;
+  margin-bottom: 12px;
 }

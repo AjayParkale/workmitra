@@ -1,0 +1,51 @@
+.worker-card {
+  padding: 21px;
+  display: grid;
+  grid-template-columns: 75px minmax(0,1fr) auto;
+  gap: 17px;
+  align-items: start;
+}
+
+.worker-card h3 {
+  font-size: 17px;
+  margin: 0 0 4px;
+}
+
+.worker-card p {
+  font-size: 12px;
+  margin: 0 0 8px;
+}
+
+.worker-desc {
+  font-size: 12px;
+  color: #647985;
+  max-width: 570px;
+}
+
+.worker-description {
+  margin-top: 8px;
+}
+
+.worker-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 13px;
+  flex-wrap: wrap;
+}
+
+.worker-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.worker-price strong {
+  font-size: 19px;
+  letter-spacing: -.6px;
+}
+
+.worker-price small {
+  font-size: 11px;
+}

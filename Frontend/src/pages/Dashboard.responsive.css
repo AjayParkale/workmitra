@@ -1,0 +1,22 @@
+@media(max-width:810px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media(max-width:580px) {
+  .kpis {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 7px;
+  }
+
+  .list-panel,
+  .right-panel {
+    padding: 17px;
+  }
+
+  .request-row {
+    align-items: start;
+    flex-direction: column;
+  }
+}

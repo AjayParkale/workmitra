@@ -1,0 +1,20 @@
+@media(max-width:810px) {
+  .ai-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-side {
+    min-height: 300px;
+  }
+}
+
+@media(max-width:580px) {
+  .ai-panel {
+    padding: 19px;
+  }
+
+  .ai-side {
+    padding: 25px;
+    min-height: 305px;
+  }
+}

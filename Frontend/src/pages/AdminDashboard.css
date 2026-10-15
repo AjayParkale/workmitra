@@ -1,0 +1,55 @@
+.admin-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 0;
+  border-top: 1px solid #edf0f1;
+}
+
+.admin-row:first-of-type {
+  border: 0;
+}
+
+.admin-row .avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+.admin-row .info {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-row .info strong {
+  font-size: 12px;
+}
+
+.admin-row .info p {
+  font-size: 11px;
+  margin: 1px 0;
+}
+
+.admin-row .button-pair {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.moderation-description {
+  font-size: 12px;
+}
+
+.moderation-warning {
+  background: #fff5e7;
+}
+
+.moderation-warning-title {
+  font-size: 12px;
+}
+
+.moderation-warning-description {
+  font-size: 11px;
+  margin: 8px 0 0;
+}

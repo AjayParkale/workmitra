@@ -1,0 +1,60 @@
+.profile-top {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding-bottom: 19px;
+  border-bottom: 1px solid var(--line);
+}
+
+.profile-top .avatar {
+  height: 81px;
+  width: 81px;
+  font-size: 31px;
+}
+
+.profile-top h2 {
+  margin: 0 0 6px;
+}
+
+.profile-location {
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.profile-data {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.profile-data > div {
+  background: #f6fafb;
+  padding: 14px;
+  border-radius: 12px;
+}
+
+.profile-data strong {
+  display: block;
+  font-size: 16px;
+}
+
+.profile-data small {
+  display: block;
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.profile-section {
+  margin: 20px 0;
+}
+
+.profile-section h3 {
+  font-size: 15px;
+  margin-bottom: 7px;
+}
+
+.profile-section p {
+  font-size: 12px;
+  line-height: 1.7;
+}

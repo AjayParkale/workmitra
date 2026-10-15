@@ -1,0 +1,10 @@
+@media(max-width:810px) {
+  .filters {
+    position: static;
+    display: none;
+  }
+
+  .filters.visible {
+    display: block;
+  }
+}

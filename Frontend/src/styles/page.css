@@ -1,0 +1,40 @@
+/* Shared page shell used by every route except the landing page. */
+.view {
+  display: none;
+  animation: fade .2s ease;
+}
+
+.view.active {
+  display: block;
+}
+
+@keyframes fade {
+  from {
+    opacity: .35;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-head {
+  padding-top: 41px;
+  padding-bottom: 27px;
+}
+
+.page-head h1 {
+  font-size: 36px;
+  letter-spacing: -1.4px;
+  margin-bottom: 9px;
+}
+
+.page-head p {
+  margin-bottom: 0;
+}
+
+.page-eyebrow,
+.section-eyebrow {
+  margin-bottom: 10px;
+}

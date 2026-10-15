@@ -1,0 +1,54 @@
+.booking-list {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  gap: 16px;
+  padding-bottom: 90px;
+}
+
+.booking-card {
+  padding: 23px;
+}
+
+.booking-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.booking-card h3 {
+  margin: 15px 0 5px;
+}
+
+.booking-card p {
+  margin: 5px 0;
+}
+
+.booking-progress {
+  display: flex;
+  gap: 4px;
+  margin-top: 19px;
+}
+
+.booking-progress span {
+  height: 5px;
+  flex: 1;
+  background: #e6ecee;
+  border-radius: 5px;
+}
+
+.booking-progress span.done {
+  background: var(--teal);
+}
+
+.booking-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.demo-label {
+  font-size: 11px;
+  color: var(--teal);
+}

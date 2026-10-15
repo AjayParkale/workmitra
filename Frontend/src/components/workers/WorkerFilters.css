@@ -1,0 +1,68 @@
+.filters {
+  padding: 21px;
+  position: sticky;
+  top: 96px;
+}
+
+.filter-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.reset-button {
+  border: 0;
+  background: none;
+  color: var(--teal);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.filter-group {
+  margin: 22px 0;
+}
+
+.filter-group:not(:last-of-type) {
+  padding-bottom: 20px;
+  border-bottom: 1px solid #edf1f3;
+}
+
+.filter-group .label {
+  margin-bottom: 10px;
+}
+
+.filter-check {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #546e77;
+  font-size: 12px;
+  margin: 9px 0;
+}
+
+.filter-check input,
+.price-slider {
+  accent-color: var(--teal);
+}
+
+.price-slider {
+  width: 100%;
+}
+
+.range-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #8ca0a7;
+  margin-top: 9px;
+}
+
+.text-teal {
+  color: var(--teal);
+}
+
+.filter-help {
+  white-space: normal;
+  line-height: 1.6;
+}

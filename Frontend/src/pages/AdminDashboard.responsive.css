@@ -1,0 +1,10 @@
+@media(max-width:580px) {
+  .admin-row {
+    flex-wrap: wrap;
+  }
+
+  .admin-row .button-pair {
+    width: 100%;
+    padding-left: 53px;
+  }
+}

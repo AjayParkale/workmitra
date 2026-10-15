@@ -1,0 +1,15 @@
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.form-grid-no-margin {
+  margin: 0;
+}
+
+.form-stack {
+  display: grid;
+  gap: 14px;
+}

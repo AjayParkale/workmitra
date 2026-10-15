@@ -1,10 +1,29 @@
-/* CSS is separated by screen so it is easier to find and edit. */
+/*
+ * Global stylesheet manifest.
+ *
+ * Shared foundations load first, followed by component and page styles. Responsive
+ * overrides load last so their existing cascade priority remains unchanged.
+ */
 @import './base.css';
-@import './layout.css';
-@import './home.css';
-@import './workers.css';
-@import './ai.css';
-@import './dashboards.css';
-@import './dialogs.css';
+@import './forms.css';
+@import './page.css';
+@import '../components/layout/SiteHeader.css';
+@import '../pages/Home.css';
+@import '../components/layout/SiteFooter.css';
+@import '../components/workers/WorkerShared.css';
+@import '../components/workers/WorkerBadges.css';
+@import '../components/workers/WorkerCard.css';
+@import '../components/workers/WorkerFilters.css';
+@import '../pages/Workers.css';
+@import '../pages/AIMatch.css';
+@import '../components/ui/KpiCard.css';
+@import '../pages/Dashboard.css';
+@import '../pages/WorkerDashboard.css';
+@import '../pages/AdminDashboard.css';
+@import '../pages/Bookings.css';
+@import '../components/ui/Modal.css';
+@import '../components/modals/WorkerProfileModal.css';
+@import '../components/modals/WorkRequestModal.css';
+@import '../components/modals/AuthModal.css';
+@import '../App.css';
 @import './responsive.css';
-@import './overrides.css';

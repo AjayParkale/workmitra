@@ -1,4 +1,3 @@
-/* Shell */
 .announce {
   background: #0c3944;
   color: #ddf5f2;
@@ -117,24 +116,4 @@
   border-left: 1px solid #e0e9e9;
   padding-left: 13px;
   margin-left: 5px;
-}
-
-.view {
-  display: none;
-  animation: fade .2s ease;
-}
-
-.view.active {
-  display: block;
-}
-
-@keyframes fade {
-  from {
-    opacity: .35;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }

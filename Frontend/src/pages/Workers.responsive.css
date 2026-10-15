@@ -1,0 +1,24 @@
+@media(max-width:810px) {
+  .search-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .mobile-only {
+    display: inline-flex;
+  }
+
+  .search-strip {
+    flex-wrap: wrap;
+  }
+}
+
+@media(max-width:580px) {
+  .search-strip .input {
+    min-width: 100%;
+  }
+
+  .result-toolbar {
+    align-items: start;
+    flex-direction: column;
+  }
+}

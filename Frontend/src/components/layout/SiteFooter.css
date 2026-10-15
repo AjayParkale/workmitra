@@ -1,0 +1,26 @@
+.footer {
+  background: #103340;
+  color: #bdd1d5;
+  padding: 30px 0;
+}
+
+.footer .container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  font-size: 12px;
+}
+
+.footer .brandname {
+  color: #fff;
+}
+
+.footer-brand {
+  font-size: 18px;
+}
+
+.footer-caption {
+  font-size: 11px;
+  margin-top: 5px;
+}

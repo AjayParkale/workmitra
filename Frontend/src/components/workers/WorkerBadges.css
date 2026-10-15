@@ -1,0 +1,10 @@
+.rating-stars {
+  color: #cf9636;
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.review-count,
+.worker-experience {
+  font-size: 11px;
+}

@@ -1,0 +1,13 @@
+@media(max-width:580px) {
+  .kpi {
+    padding: 13px;
+  }
+
+  .kpi .value {
+    font-size: 23px;
+  }
+
+  .kpi small {
+    font-size: 10px;
+  }
+}

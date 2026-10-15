@@ -1,0 +1,173 @@
+@media(max-width:1090px) {
+  .hero {
+    gap: 15px;
+  }
+
+  .hero-visual {
+    transform: scale(.9);
+  }
+}
+
+@media(max-width:810px) {
+  .hero {
+    grid-template-columns: 1fr;
+    padding-top: 45px;
+    padding-bottom: 42px;
+    gap: 10px;
+  }
+
+  .hero h1 {
+    font-size: 47px;
+  }
+
+  .hero-visual {
+    min-height: 400px;
+    transform: none;
+  }
+
+  .orbit {
+    width: 380px;
+    height: 380px;
+  }
+
+  .matching-card {
+    width: 380px;
+  }
+
+  .coin-one {
+    right: 4%;
+  }
+
+  .coin-two {
+    left: 4%;
+  }
+
+  .trust-content {
+    grid-template-columns: repeat(2,1fr);
+    padding: 18px 0;
+    gap: 13px;
+  }
+
+  .categories {
+    grid-template-columns: repeat(2,1fr);
+  }
+
+  .steps {
+    gap: 12px;
+  }
+
+  .section {
+    padding-block: 62px;
+  }
+
+  .cta-block {
+    padding: 32px;
+  }
+}
+
+@media(max-width:580px) {
+  .hero h1 {
+    font-size: 37px;
+    letter-spacing: -1.7px;
+  }
+
+  .hero-lead {
+    font-size: 14px;
+  }
+
+  .quick-input {
+    padding: 13px;
+  }
+
+  .quick-row {
+    flex-wrap: wrap;
+  }
+
+  .quick-row .btn {
+    flex: 1;
+  }
+
+  .hero-visual {
+    min-height: 362px;
+  }
+
+  .orbit {
+    width: 330px;
+    height: 330px;
+  }
+
+  .matching-card {
+    width: 100%;
+  }
+
+  .match-body {
+    padding: 16px;
+  }
+
+  .match-top {
+    padding: 13px 16px;
+  }
+
+  .float-coin {
+    width: 40px;
+    height: 40px;
+    font-size: 19px;
+  }
+
+  .coin-one {
+    right: 0;
+    top: 9px;
+  }
+
+  .coin-two {
+    left: 0;
+    bottom: 8px;
+  }
+
+  .trust-content {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .trust-item {
+    font-size: 11px;
+    justify-content: flex-start;
+  }
+
+  .trust-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .section-head {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .categories {
+    gap: 10px;
+  }
+
+  .cat-card {
+    padding: 16px;
+    min-height: 135px;
+  }
+
+  .cat-card .icon {
+    width: 42px;
+    height: 42px;
+    font-size: 22px;
+  }
+
+  .cat-card strong {
+    font-size: 13px;
+  }
+
+  .steps {
+    grid-template-columns: 1fr;
+  }
+
+  .cta-block {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

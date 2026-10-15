@@ -1,0 +1,64 @@
+.search-layout {
+  display: grid;
+  grid-template-columns: 254px minmax(0,1fr);
+  gap: 25px;
+  align-items: start;
+  padding-bottom: 90px;
+}
+
+.result-toolbar {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.result-toolbar b {
+  font-size: 14px;
+}
+
+.result-description {
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+
+.results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.empty-state {
+  padding: 50px;
+  text-align: center;
+}
+
+.empty-state h3 {
+  margin-bottom: 7px;
+}
+
+.empty-state p {
+  max-width: 410px;
+  margin: 0 auto 18px;
+}
+
+.empty-search-icon {
+  font-size: 36px;
+  margin-bottom: 11px;
+}
+
+.search-strip {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 19px;
+}
+
+.search-strip .input {
+  flex: 1;
+}
+
+.mobile-only {
+  display: none;
+}
