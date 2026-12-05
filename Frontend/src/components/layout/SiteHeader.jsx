@@ -1,4 +1,5 @@
 import React from 'react';
+import { ROLE_LABELS } from '../../utils/authValidation.js';
 const NAVIGATION_ITEMS = [
   { page: 'home', label: 'Home' },
   { page: 'workers', label: 'Find Workers' },
@@ -53,16 +54,18 @@ function Brand({ onHome }) {
 }
 
 /** Common navigation shown on every page. */
-export default function SiteHeader({ page, menuOpen, onMenuToggle, onNavigate, onAuth }) {
+export default function SiteHeader({ page, menuOpen, onMenuToggle, onNavigate, onAuth, session, onLogout }) {
+  const { status, user, message, retry } = session;
   return (
     <>
       <div className="announce">
         <strong>REACT FRONTEND PREVIEW</strong>
-        {' '}· Explore the planned Smart Local Worker Finder. No real accounts, AI calls or bookings.
+        {' '}· Worker search, AI matching and bookings use demo data.
+        {message && (status === 'signedOut' || status === 'retry') && <span role="status"> · {message}</span>}
       </div>
 
       <header className="topbar">
-        <div className="container navline">
+        <div className={`container navline ${user || status === 'retry' ? 'navline-with-account' : ''}`}>
           <Brand onHome={() => onNavigate('home')} />
 
           <nav className={`navlinks ${menuOpen ? 'open' : ''}`} aria-label="Main navigation">
@@ -79,13 +82,29 @@ export default function SiteHeader({ page, menuOpen, onMenuToggle, onNavigate, o
           </nav>
 
           <div className="navright">
-            <span className="demo-bar">Interactive React mockup</span>
-            <button className="btn secondary sm" type="button" onClick={() => onAuth('login')}>
-              Log in
-            </button>
-            <button className="btn sm" type="button" onClick={() => onAuth('register')}>
-              Get Started →
-            </button>
+            {user && (
+              <span className="demo-bar account-label">
+                <strong className="account-name" title={user.fullName}>{user.fullName}</strong>
+                <span>{ROLE_LABELS[user.role]}</span>
+              </span>
+            )}
+            {status === 'checking' && <span className="subtle account-status" role="status">Checking session…</span>}
+            {status === 'retry' && (
+              <button className="btn secondary sm auth-action" type="button" onClick={retry}>Retry</button>
+            )}
+            {(user || status === 'retry') && (
+              <button className="btn secondary sm auth-action" type="button" onClick={onLogout}>Log out</button>
+            )}
+            {status === 'signedOut' && (
+              <>
+                <button className="btn secondary sm auth-action" type="button" onClick={() => onAuth('login')}>
+                  Log in
+                </button>
+                <button className="btn sm" type="button" onClick={() => onAuth('register')}>
+                  Get Started →
+                </button>
+              </>
+            )}
             <button
               className="menu-toggle"
               type="button"

@@ -20,6 +20,8 @@ import {
   sampleVerification,
 } from './data/demoData.js';
 import { interpretRequirement } from './utils/matching.js';
+import { DASHBOARD_ROLES, ROLE_LABELS } from './utils/authValidation.js';
+import useAuth from './hooks/useAuth.js';
 
 const VALID_PAGES = ['home', 'workers', 'ai', 'bookings', 'worker', 'admin'];
 
@@ -28,11 +30,40 @@ function pageFromUrl() {
   return VALID_PAGES.includes(hash) ? hash : 'home';
 }
 
+function DashboardAccess({ requiredRole, session, onLogin }) {
+  const { status, user, message, retry } = session;
+  return (
+    <section className="view active">
+      <div className="container">
+        <div className="page-head">
+          <h1>{user ? 'Access restricted' : 'Account required'}</h1>
+          {status === 'checking' && <p role="status">Verifying your session…</p>}
+          {status === 'retry' && (
+            <>
+              <p role="alert">{message}</p>
+              <button className="btn" type="button" onClick={retry}>Retry</button>
+            </>
+          )}
+          {status === 'signedOut' && (
+            <>
+              {message && <p role="alert">{message}</p>}
+              <p>Log in with a {ROLE_LABELS[requiredRole]} account to view this page.</p>
+              <button className="btn" type="button" onClick={onLogin}>Log in</button>
+            </>
+          )}
+          {user && <p role="alert">This page requires a {ROLE_LABELS[requiredRole]} account.</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /**
  * Root component: owns shared demo data, page navigation and dialogs.
  * Individual page files only deal with the screen they display.
  */
 export default function App() {
+  const session = useAuth();
   // Page and search state
   const [page, setPage] = useState(pageFromUrl);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -52,6 +83,9 @@ export default function App() {
   const [selectedWorker, setSelectedWorker] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
   const toastTimer = useRef(null);
+  const authModalOpen = modal === 'login' || modal === 'register';
+  const requiredRole = DASHBOARD_ROLES[page];
+  const dashboardAllowed = session.status === 'signedIn' && session.user.role === requiredRole;
 
   const notify = useCallback((message) => {
     setToastMessage(message);
@@ -89,7 +123,7 @@ export default function App() {
     if (!modal) return;
 
     function onEscape(event) {
-      if (event.key === 'Escape') setModal(null);
+      if (event.key === 'Escape' && !authModalOpen) setModal(null);
     }
 
     const previousOverflow = document.body.style.overflow;
@@ -100,7 +134,7 @@ export default function App() {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', onEscape);
     };
-  }, [modal]);
+  }, [modal, authModalOpen]);
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
@@ -166,10 +200,13 @@ export default function App() {
     notify(`Demo worker profile ${status.toLowerCase()}.`);
   }
 
-  function handleDemoAuthentication(role) {
+  async function handleAuthentication(mode, role, fields) {
+    const user = await session.authenticate(mode, role, fields);
     setModal(null);
-    navigate(role === 'Worker' ? 'worker' : 'home');
-    notify('This is a visual prototype. No real account was created.');
+    if (user) {
+      const dashboard = Object.keys(DASHBOARD_ROLES).find((name) => DASHBOARD_ROLES[name] === user.role);
+      navigate(dashboard);
+    }
   }
 
   return (
@@ -180,6 +217,12 @@ export default function App() {
         onMenuToggle={() => setMenuOpen((open) => !open)}
         onNavigate={navigate}
         onAuth={setModal}
+        session={session}
+        onLogout={() => {
+          session.logout();
+          setModal(null);
+          navigate('home');
+        }}
       />
 
       <main>
@@ -217,9 +260,13 @@ export default function App() {
           />
         )}
 
-        {page === 'bookings' && <Bookings bookings={bookings} />}
+        {requiredRole && !dashboardAllowed && (
+          <DashboardAccess requiredRole={requiredRole} session={session} onLogin={() => setModal('login')} />
+        )}
 
-        {page === 'worker' && (
+        {page === 'bookings' && dashboardAllowed && <Bookings bookings={bookings} />}
+
+        {page === 'worker' && dashboardAllowed && (
           <WorkerDashboard
             requests={requests}
             onRequest={respondToRequest}
@@ -229,7 +276,7 @@ export default function App() {
           />
         )}
 
-        {page === 'admin' && (
+        {page === 'admin' && dashboardAllowed && (
           <AdminDashboard queue={verificationQueue} onVerify={reviewWorker} />
         )}
       </main>
@@ -253,11 +300,12 @@ export default function App() {
         />
       )}
 
-      {(modal === 'login' || modal === 'register') && (
+      {authModalOpen && (
         <AuthModal
+          key={modal}
           initialMode={modal}
           onClose={() => setModal(null)}
-          onSubmit={handleDemoAuthentication}
+          onSubmit={handleAuthentication}
         />
       )}
 

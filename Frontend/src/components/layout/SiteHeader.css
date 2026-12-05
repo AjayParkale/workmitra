@@ -117,3 +117,18 @@
   padding-left: 13px;
   margin-left: 5px;
 }
+
+.account-label {
+  display: grid;
+}
+
+.account-name {
+  max-width: clamp(48px, 13vw, 150px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-status {
+  font-size: 11px;
+}

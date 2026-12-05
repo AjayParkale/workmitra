@@ -64,8 +64,7 @@ function ModerationPanel() {
       <div className="status-box moderation-warning">
         <strong className="moderation-warning-title">🔒 Security design</strong>
         <p className="moderation-warning-description">
-          In the production application, only authorized admins can access this page.
-          This demo is public for preview purposes.
+          Only signed-in admins can access this page. The moderation tools use sample data.
         </p>
       </div>
     </aside>
@@ -79,7 +78,7 @@ export default function AdminDashboard({ queue, onVerify }) {
     <section className="view active">
       <div className="container">
         <div className="page-head">
-          <div className="eyebrow page-eyebrow">Admin panel · Demo account</div>
+          <div className="eyebrow page-eyebrow">Admin panel · Demo</div>
           <h1>Platform overview</h1>
           <p>Manage worker verification, track platform activity and review issues.</p>
         </div>

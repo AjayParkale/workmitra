@@ -101,7 +101,7 @@ export default function WorkerDashboard({ requests, onRequest, available, setAva
     <section className="view active">
       <div className="container">
         <div className="page-head">
-          <div className="eyebrow page-eyebrow">Worker portal · Demo account</div>
+          <div className="eyebrow page-eyebrow">Worker portal · Demo</div>
           <h1>Welcome back, Arjun 👋</h1>
           <p>Manage your worker profile, availability, incoming work requests and completed jobs.</p>
         </div>

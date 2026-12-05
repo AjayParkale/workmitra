@@ -1,14 +1,8 @@
 # WorkMitra frontend
 
-The approved React, Vite, and CSS frontend is finalized with simulated data.
-Sample workers, bookings, requests, and verification data power the demo.
-Changes to demo bookings, worker responses, and verification reset on reload.
-Matching uses local keyword logic. The login and signup form only simulates
-navigation by role.
-
-Authentication is the next integration milestone. Follow the
-[project progress](../PROGRESS.md) and keep the approved UI design and component
-structure. Gemini API credentials belong on the backend.
+The React frontend uses the Spring Boot API for registration, login, and account
+verification. Worker search, AI matching, bookings, and dashboard actions still
+use demo data. Changes to demo data reset on reload. See [project progress](../PROGRESS.md).
 
 ## Run locally
 
@@ -20,8 +14,27 @@ npm run dev
 ```
 
 Open the address Vite prints, usually `http://localhost:5173`.
-Run `npm test` for the demo matching tests and `npm run build` for a production
-build.
+Start the API using the [backend README](../Backend/README.md). The default API
+base URL is `http://localhost:8080/api/v1`. To override it, set
+`VITE_API_BASE_URL` in the environment or in `Frontend/.env.local` and restart
+Vite. For a different frontend origin, include it in the backend
+`CORS_ALLOWED_ORIGINS` setting.
+
+Run `npm test` for authentication and matching tests and `npm run build` for a
+production build.
+
+## Authentication and sessions
+
+The MVP stores only the bearer token in `sessionStorage`. A reload rechecks
+`/users/me` before showing protected pages. Retry a failed connection from
+the session prompt. The token expires automatically after 60 minutes, and
+logout clears it from the current tab. Sessions normally end when the tab
+closes. Logout cannot revoke a token copied before expiry.
+
+JavaScript running on the frontend origin can read `sessionStorage`, so an
+XSS vulnerability could expose the token. Avoid logging or sharing tokens,
+use HTTPS outside local development, and rely on backend authorization for
+protected data. The JWT payload is read locally only to schedule expiry.
 
 ## Source guide
 

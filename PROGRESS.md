@@ -2,7 +2,7 @@
 
 ## Completed
 
-- Finalized the approved React frontend with simulated data and in-memory demo interactions.
+- Finalized the approved React frontend design with demo worker, booking, and matching flows.
 - Verified the Spring Boot connection to PostgreSQL. The permanent application database is `workmitra_db`. Integration tests use the separate `workmitra_test` database.
 - Applied Flyway V1 to create 5 of the 16 approved application tables. The [data model](docs/DATA_MODEL.md#implementation-order) lists the tables by phase.
 - All 3 backend migration tests passed on `workmitra_test`, with zero failures, errors, or skips. The saved Maven Surefire report records the result.
@@ -13,10 +13,21 @@
 - Maven package: BUILD SUCCESS.
 - All 6 manual authentication API tests passed.
 - Task 02B — Backend Authentication completed.
+- Connected React registration, login, and current-account lookup to the backend. Added role-gated dashboards, session restoration with retry, automatic JWT expiry, logout, and client validation. Worker search, AI matching, and booking workflows still use demo data.
+- Frontend `npm test` and `npm run build` passed. Authentication coverage includes 13 tests for validation, API behavior, and the session lifecycle.
+- Task 02C — Frontend authentication integration completed.
+- All 13 frontend authentication tests passed.
+- Frontend production build passed.
+- All 8 manual authentication testing categories passed.
+- Registration, login, JWT sessions, logout, and role-based access verified.
+- Authentication milestone completed.
 
-## Pending · Authentication integration
+## Pending — Worker Profile and Discovery
 
-- [ ] Connect the approved React flows to the API. `AuthModal.jsx` currently omits phone and worker city/area, uses `minLength={8}` for passwords, and submits only the selected demo role. Registration needs the new fields and the 12-character, 72-UTF-8-byte password rules. Login must submit only email and password, use the authenticated account's role, and clear the client token on logout.
+- [ ] Finalize worker profile, categories, skills, and search API contracts.
+- [ ] Implement backend APIs.
+- [ ] Connect React worker profiles and search to PostgreSQL-backed APIs.
+- [ ] Verify admin login using a provisioned admin account.
 
 ## Upcoming
 

@@ -8,8 +8,10 @@
     font-size: 12px;
   }
 
-  .navright .demo-bar {
-    display: none;
+  .navright .account-label {
+    border: 0;
+    padding-left: 0;
+    margin-left: 0;
   }
 }
 
@@ -49,7 +51,7 @@
     padding: 12px;
   }
 
-  .navright > .btn {
+  .navright > .btn:not(.auth-action) {
     display: none;
   }
 }
@@ -70,6 +72,11 @@
 }
 
 @media(max-width:420px) {
+  .navline-with-account {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
   .navright .btn {
     font-size: 11px;
     padding-inline: 9px;

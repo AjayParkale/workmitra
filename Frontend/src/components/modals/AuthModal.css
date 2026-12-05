@@ -39,3 +39,17 @@
   font-weight: 800;
   cursor: pointer;
 }
+
+.auth-error,
+.auth-progress {
+  margin: 0;
+  font-size: 12px;
+}
+
+.auth-error {
+  color: #a12626;
+}
+
+.input[aria-invalid="true"] {
+  border-color: #a12626;
+}
