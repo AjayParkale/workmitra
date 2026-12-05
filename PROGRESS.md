@@ -9,10 +9,13 @@
 - Finalized the [authentication API contract](docs/API_CONTRACT.md#authentication-decisions) for both registration routes, login, and current-account lookup.
 - Implemented the four backend authentication endpoints against Flyway V1, including BCrypt, stateless JWT, and database-backed account status and role checks. Added tests for validation, transaction rollback, duplicate registration, and authorization.
 - The three JWT startup validation tests and the test database safety check passed.
+- Full backend suite verified: 20/20 tests passed, zero failures or skips.
+- Maven package: BUILD SUCCESS.
+- All 6 manual authentication API tests passed.
+- Task 02B — Backend Authentication completed.
 
 ## Pending · Authentication integration
 
-- [ ] Verify the full backend suite against `workmitra_test`.
 - [ ] Connect the approved React flows to the API. `AuthModal.jsx` currently omits phone and worker city/area, uses `minLength={8}` for passwords, and submits only the selected demo role. Registration needs the new fields and the 12-character, 72-UTF-8-byte password rules. Login must submit only email and password, use the authenticated account's role, and clear the client token on logout.
 
 ## Upcoming
