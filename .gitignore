@@ -1,4 +1,24 @@
-node_modules/
-dist/
+# Local agent configuration
+/.agents/
+
+# Local credentials and secrets
 .env
-.env.local
+.env.*
+!.env.example
+!.env.*.example
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# Dependencies and generated output
+node_modules/
+target/
+dist/
+coverage/
+*.log
+
+# OS files
+.DS_Store
