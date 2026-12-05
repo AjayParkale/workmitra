@@ -7,10 +7,12 @@
 - Applied Flyway V1 to create 5 of the 16 approved application tables. The [data model](docs/DATA_MODEL.md#implementation-order) lists the tables by phase.
 - All 3 backend migration tests passed on `workmitra_test`, with zero failures, errors, or skips. The saved Maven Surefire report records the result.
 - Finalized the [authentication API contract](docs/API_CONTRACT.md#authentication-decisions) for both registration routes, login, and current-account lookup.
+- Implemented the four backend authentication endpoints against Flyway V1, including BCrypt, stateless JWT, and database-backed account status and role checks. Added tests for validation, transaction rollback, duplicate registration, and authorization.
+- The three JWT startup validation tests and the test database safety check passed.
 
-## Pending · Authentication is next
+## Pending · Authentication integration
 
-- [ ] Implement and test registration, login, JWT authentication, and current-account lookup against Flyway V1.
+- [ ] Verify the full backend suite against `workmitra_test`.
 - [ ] Connect the approved React flows to the API. `AuthModal.jsx` currently omits phone and worker city/area, uses `minLength={8}` for passwords, and submits only the selected demo role. Registration needs the new fields and the 12-character, 72-UTF-8-byte password rules. Login must submit only email and password, use the authenticated account's role, and clear the client token on logout.
 
 ## Upcoming

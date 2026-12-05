@@ -4,11 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -16,30 +14,25 @@ import org.junit.jupiter.api.Test;
 
 /** Runs against a disposable schema in the explicitly configured PostgreSQL database. */
 class DatabaseMigrationTest {
-    private static final String URL = System.getenv("TEST_DB_URL");
-    private static final String USER = System.getenv("TEST_DB_USERNAME");
-    private static final String PASSWORD = System.getenv("TEST_DB_PASSWORD");
-    private static final String SCHEMA = "test_" + UUID.randomUUID().toString().replace("-", "");
+    private static TestDatabase database;
     private static Connection connection;
 
     @BeforeAll
     static void migrate() throws SQLException {
-        if (URL == null || USER == null || PASSWORD == null) {
-            throw new IllegalStateException("Set TEST_DB_URL, TEST_DB_USERNAME and TEST_DB_PASSWORD to run PostgreSQL integration tests");
-        }
-        Flyway.configure().dataSource(URL, USER, PASSWORD).schemas(SCHEMA).load().migrate();
-        connection = DriverManager.getConnection(URL, USER, PASSWORD);
-        connection.setSchema(SCHEMA);
+        database = TestDatabase.fromEnvironment();
+        Flyway.configure().dataSource(database.url(), database.username(), database.password())
+                .schemas(database.schema()).load().migrate();
+        connection = database.connect();
+        connection.setSchema(database.schema());
     }
 
     @AfterAll
     static void cleanUp() throws SQLException {
         if (connection != null) {
-            try (Statement statement = connection.createStatement()) {
-                statement.execute("DROP SCHEMA " + SCHEMA + " CASCADE");
-            } finally {
-                connection.close();
-            }
+            connection.close();
+        }
+        if (database != null) {
+            database.dropSchema();
         }
     }
 
@@ -56,12 +49,15 @@ class DatabaseMigrationTest {
 
     @Test
     void createsExactlyTheFiveApplicationTables() throws SQLException {
-        try (Statement statement = connection.createStatement();
-             ResultSet rows = statement.executeQuery("SELECT count(*) FROM information_schema.tables WHERE table_schema = '" + SCHEMA + "' AND table_name <> 'flyway_schema_history'")) {
-            rows.next();
-            assertEquals(5, rows.getInt(1));
+        try (var statement = connection.prepareStatement("SELECT count(*) FROM information_schema.tables WHERE table_schema = ? AND table_name <> 'flyway_schema_history'")) {
+            statement.setString(1, database.schema());
+            try (ResultSet rows = statement.executeQuery()) {
+                rows.next();
+                assertEquals(5, rows.getInt(1));
+            }
         }
-        Flyway.configure().dataSource(URL, USER, PASSWORD).schemas(SCHEMA).load().validate();
+        Flyway.configure().dataSource(database.url(), database.username(), database.password())
+                .schemas(database.schema()).load().validate();
     }
 
     @Test
