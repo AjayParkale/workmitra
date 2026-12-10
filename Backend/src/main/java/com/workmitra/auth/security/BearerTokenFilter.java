@@ -22,13 +22,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
 final class BearerTokenFilter extends OncePerRequestFilter {
     private static final Logger LOG = LoggerFactory.getLogger(BearerTokenFilter.class);
 
-    private final RequestMatcher publicAuth;
+    private final RequestMatcher publicRequests;
     private final JwtTokens tokens;
     private final AccountService accounts;
     private final SecurityErrors errors;
 
-    BearerTokenFilter(RequestMatcher publicAuth, JwtTokens tokens, AccountService accounts, SecurityErrors errors) {
-        this.publicAuth = publicAuth;
+    BearerTokenFilter(RequestMatcher publicRequests, JwtTokens tokens, AccountService accounts, SecurityErrors errors) {
+        this.publicRequests = publicRequests;
         this.tokens = tokens;
         this.accounts = accounts;
         this.errors = errors;
@@ -36,7 +36,7 @@ final class BearerTokenFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return publicAuth.matches(request) || "OPTIONS".equals(request.getMethod());
+        return publicRequests.matches(request) || "OPTIONS".equals(request.getMethod());
     }
 
     @Override

@@ -72,3 +72,43 @@
 .upcoming-jobs {
   margin-top: 18px;
 }
+
+.worker-editor {
+  margin-top: 16px;
+}
+
+.worker-editor fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.worker-editor .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 12px 0;
+}
+
+.worker-editor .profile-skills {
+  margin: 16px 0;
+}
+
+.worker-editor .profile-skills .status-box {
+  margin-bottom: 12px;
+}
+
+.profile-field-error {
+  display: block;
+  color: #a52727;
+  margin-top: 5px;
+}
+
+.worker-editor .button-pair {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 580px) {
+  .worker-editor .form-grid {
+    grid-template-columns: 1fr;
+  }
+}

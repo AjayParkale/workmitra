@@ -1,68 +1,44 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import Modal from '../ui/Modal.jsx';
 import { VerificationBadges } from '../workers/WorkerBadges.jsx';
+import { initials, rateLabel } from '../../utils/workerDiscovery.js';
+import { workerApi, workerErrorMessage } from '../../utils/workerApi.js';
+import useRequest from '../../hooks/useRequest.js';
 
-export default function WorkerProfileModal({ worker, onClose, onRequest }) {
-  const experience = worker.exp ? `${worker.exp} years` : 'New worker';
-  const rating = worker.rating == null ? 'Not rated' : `★ ${worker.rating.toFixed(1)}`;
+export default function WorkerProfileModal({ workerId, onClose }) {
+  const load = useCallback((signal) => workerApi.worker(workerId, signal), [workerId]);
+  const { data: worker, error, loading, retry } = useRequest(load);
 
   return (
     <Modal title="Professional details" eyebrow="Worker profile" onClose={onClose} large>
-      <div className="profile-top">
-        <div className={`avatar ${worker.avatar}`}>{worker.ini}</div>
-        <div>
-          <h2>{worker.name}</h2>
-          <p className="profile-location">
-            📍 Pune, Maharashtra · {worker.dist} km away
-          </p>
-          <div className="worker-tags">
+      {loading && <p role="status">Loading worker profile…</p>}
+      {error && <div>
+        <p role="alert">{workerErrorMessage(error)}</p>
+        {error.status !== 404 && <button className="btn secondary" type="button" onClick={retry}>Retry</button>}
+      </div>}
+      {worker && <>
+        <div className="profile-top">
+          <div className="avatar a1" aria-hidden="true">{initials(worker.fullName)}</div>
+          <div>
+            <h2>{worker.fullName}</h2>
+            <p className="profile-location">📍 {worker.area}, {worker.city}</p>
             <VerificationBadges worker={worker} />
-            <span className="pill">{worker.category}</span>
           </div>
         </div>
-      </div>
-
-      <div className="profile-data">
-        <div>
-          <strong>{experience}</strong>
-          <small>Experience</small>
+        <div className="profile-data">
+          <div><strong>{worker.experienceYears} {worker.experienceYears === 1 ? 'year' : 'years'}</strong><small>Self-reported experience</small></div>
+          <div><strong>{worker.rating == null ? 'Not rated' : `★ ${worker.rating.toFixed(1)}`}</strong><small>Rating</small></div>
+          <div><strong>{rateLabel(worker)}</strong><small>Rate</small></div>
         </div>
-        <div>
-          <strong>{rating}</strong>
-          <small>{worker.reviews} customer reviews</small>
-        </div>
-        <div>
-          <strong>₹{worker.price}</strong>
-          <small>Starting / {worker.rate}</small>
-        </div>
-      </div>
-
-      <section className="profile-section">
-        <h3>About this worker</h3>
-        <p>{worker.desc}</p>
-      </section>
-
-      <section className="profile-section">
-        <h3>Skills & services</h3>
-        <div className="worker-tags">
-          {worker.skills.map((skill) => (
-            <span className="pill teal" key={skill}>✓ {skill}</span>
-          ))}
-        </div>
-      </section>
-
-      <section className="profile-section">
-        <h3>Availability</h3>
-        <p>🟢 Available for new requests · Booking date and time must be confirmed by the worker.</p>
-      </section>
-
-      <div className="privacy-note">
-        🔒 Contact details remain private during initial discovery and can be shared when appropriate after acceptance.
-      </div>
-
-      <button className="btn wide" type="button" onClick={onRequest}>
-        Send work request →
-      </button>
+        {worker.bio && <section className="profile-section"><h3>About this worker</h3><p>{worker.bio}</p></section>}
+        <section className="profile-section">
+          <h3>Skills & services</h3>
+          <div className="worker-tags">
+            {worker.skills.map((skill) => <span className="pill teal" key={skill.skillId}>{skill.name} · {skill.category.name}</span>)}
+          </div>
+        </section>
+        <div className="privacy-note">Booking is demo only. Requests for this profile are unavailable.</div>
+      </>}
     </Modal>
   );
 }

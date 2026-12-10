@@ -22,6 +22,8 @@ import {
 import { interpretRequirement } from './utils/matching.js';
 import { DASHBOARD_ROLES, ROLE_LABELS } from './utils/authValidation.js';
 import useAuth from './hooks/useAuth.js';
+import useRequest from './hooks/useRequest.js';
+import { workerApi } from './utils/workerApi.js';
 
 const VALID_PAGES = ['home', 'workers', 'ai', 'bookings', 'worker', 'admin'];
 
@@ -67,7 +69,7 @@ export default function App() {
   // Page and search state
   const [page, setPage] = useState(pageFromUrl);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [category, setCategory] = useState('All');
+  const [directoryEntry, setDirectoryEntry] = useState(null);
   const [homePrompt, setHomePrompt] = useState('');
   const [aiText, setAiText] = useState('');
   const [aiResult, setAiResult] = useState(null);
@@ -80,12 +82,16 @@ export default function App() {
 
   // Popups and feedback messages
   const [modal, setModal] = useState(null);
-  const [selectedWorker, setSelectedWorker] = useState(null);
+  const [selectedWorkerId, setSelectedWorkerId] = useState(null);
+  const [demoBookingWorker, setDemoBookingWorker] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
   const toastTimer = useRef(null);
   const authModalOpen = modal === 'login' || modal === 'register';
   const requiredRole = DASHBOARD_ROLES[page];
   const dashboardAllowed = session.status === 'signedIn' && session.user.role === requiredRole;
+
+  const needsCatalog = page === 'home' || page === 'workers' || (page === 'worker' && dashboardAllowed);
+  const catalog = useRequest(needsCatalog ? workerApi.catalog : null);
 
   const notify = useCallback((message) => {
     setToastMessage(message);
@@ -93,9 +99,10 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToastMessage(''), 3500);
   }, []);
 
-  const navigate = useCallback((nextPage) => {
+  const navigate = useCallback((nextPage, filters = null) => {
     const destination = VALID_PAGES.includes(nextPage) ? nextPage : 'home';
 
+    if (destination === 'workers') setDirectoryEntry(filters);
     setPage(destination);
     setMenuOpen(false);
 
@@ -138,11 +145,6 @@ export default function App() {
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
-  function browseCategory(selectedCategory) {
-    setCategory(selectedCategory);
-    navigate('workers');
-  }
-
   function startMatchingFromHome() {
     const description = homePrompt.trim();
     setAiText(description);
@@ -150,24 +152,29 @@ export default function App() {
     navigate('ai');
   }
 
-  function showWorkerProfile(worker) {
-    setSelectedWorker(worker);
+  function showWorkerProfile(workerId) {
+    setSelectedWorkerId(workerId);
     setModal('profile');
   }
 
-  function showWorkRequest(worker) {
-    setSelectedWorker(worker);
+  function showDemoRequest(category) {
+    const sample = demoWorkers.find((worker) => worker.category === category);
+    if (!sample) {
+      notify('No demo worker for this service.');
+      return;
+    }
+    setDemoBookingWorker(sample);
     setModal('booking');
   }
 
   function createDemoBooking({ description, date, time }) {
-    if (!selectedWorker) return;
+    if (!demoBookingWorker) return;
 
     setBookings((currentBookings) => {
       const highestId = Math.max(1002, ...currentBookings.map((booking) => booking.id));
       const newBooking = {
         id: highestId + 1,
-        name: selectedWorker.name,
+        name: demoBookingWorker.name,
         job: description,
         date: `${date} · ${time}`,
         status: 'Awaiting worker response',
@@ -232,20 +239,18 @@ export default function App() {
             setPrompt={setHomePrompt}
             onFindMatch={startMatchingFromHome}
             navigate={navigate}
-            onCategory={browseCategory}
+            catalog={catalog}
+            onService={(filters) => navigate('workers', filters)}
             notify={notify}
           />
         )}
 
         {page === 'workers' && (
           <Workers
-            workers={demoWorkers}
-            category={category}
-            setCategory={setCategory}
+            initialFilters={directoryEntry}
+            catalog={catalog}
             onProfile={showWorkerProfile}
-            onBook={showWorkRequest}
             navigate={navigate}
-            notify={notify}
           />
         )}
 
@@ -255,7 +260,8 @@ export default function App() {
             setText={setAiText}
             result={aiResult}
             setResult={setAiResult}
-            onResults={browseCategory}
+            onBrowse={() => navigate('workers')}
+            onDemoRequest={showDemoRequest}
             notify={notify}
           />
         )}
@@ -268,11 +274,13 @@ export default function App() {
 
         {page === 'worker' && dashboardAllowed && (
           <WorkerDashboard
+            key={session.user.id}
+            session={session}
+            catalog={catalog}
             requests={requests}
             onRequest={respondToRequest}
             available={available}
             setAvailable={setAvailable}
-            notify={notify}
           />
         )}
 
@@ -283,17 +291,17 @@ export default function App() {
 
       <SiteFooter />
 
-      {modal === 'profile' && selectedWorker && (
+      {modal === 'profile' && selectedWorkerId && (
         <WorkerProfileModal
-          worker={selectedWorker}
+          key={selectedWorkerId}
+          workerId={selectedWorkerId}
           onClose={() => setModal(null)}
-          onRequest={() => setModal('booking')}
         />
       )}
 
-      {modal === 'booking' && selectedWorker && (
+      {modal === 'booking' && demoBookingWorker && (
         <WorkRequestModal
-          worker={selectedWorker}
+          worker={demoBookingWorker}
           initialText={aiText.trim() || homePrompt.trim()}
           onClose={() => setModal(null)}
           onSubmit={createDemoBooking}

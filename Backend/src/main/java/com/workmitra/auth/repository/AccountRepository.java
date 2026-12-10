@@ -50,6 +50,11 @@ public class AccountRepository {
                 (row, index) -> identity(row), userId).stream().findFirst();
     }
 
+    public Optional<Identity> lockIdentity(long userId) {
+        return jdbc.query("SELECT id, role, account_status FROM users WHERE id = ? FOR UPDATE",
+                (row, index) -> identity(row), userId).stream().findFirst();
+    }
+
     public Optional<Account> findAccount(long userId) {
         return jdbc.query("""
                 SELECT u.id, u.role, u.account_status, u.full_name, u.email, u.phone_e164,

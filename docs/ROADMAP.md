@@ -8,16 +8,22 @@ approved tables through Flyway migrations as their features are implemented.
 Repository guidance, approved data model, Spring Boot, PostgreSQL connectivity,
 and the initial Flyway migration.
 
-## Milestone 1 - Authentication (next)
+## Milestone 1 - Authentication (complete)
 
-- Resolve the [authentication decisions](API_CONTRACT.md#authentication-decisions).
-- Implement customer and worker registration, login, current-account lookup, and role checks.
-- Use tests for passwords, invalid input, access control, and errors.
-- **Done when:** React registration/login works with persisted accounts.
+React registration and login work with persisted accounts. The backend verifies
+current accounts and enforces role checks. See the [authentication contract](API_CONTRACT.md#authentication-decisions).
 
-## Milestone 2 - Worker profiles and discovery
-- Skills, worker profiles, verification state, availability, basic search/filter.
-- **Done when:** a registered worker appears in appropriate customer searches.
+## Milestone 2 - Worker profiles and discovery (next)
+
+- Implement the finalized [worker API contract](API_CONTRACT.md#worker-profile-and-discovery) on V1 tables and seed the initial catalog with a data-only V2 migration.
+- Connect the approved React profile and directory views to the catalog, profile, and paginated search APIs.
+- **Done when:** a worker can edit their profile and choose skills, eligible profiles appear once per search regardless of matching skill count, and public DTOs keep private fields out. Verify exclusion, precision, and rollback behavior.
+
+### Separate task - Worker availability
+
+Add the approved `worker_schedules` and `worker_time_off` tables and scheduling
+APIs separately. Connect scheduling to booking conflict checks before enabling
+real booking acceptance.
 
 ## Milestone 3 - Bookings and quotations
 - Individual request/accept/reject/completion, conflict prevention, history, quotation approval.

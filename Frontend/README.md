@@ -1,8 +1,9 @@
 # WorkMitra frontend
 
-The React frontend uses the Spring Boot API for registration, login, and account
-verification. Worker search, AI matching, bookings, and dashboard actions still
-use demo data. Changes to demo data reset on reload. See [project progress](../PROGRESS.md).
+The React frontend uses the Spring Boot API for authentication, the skills
+catalog, public worker discovery, and worker profile editing. AI matching,
+bookings, scheduling, and admin actions use sample data that resets on reload.
+See [project progress](../PROGRESS.md).
 
 ## Run locally
 
@@ -20,7 +21,7 @@ base URL is `http://localhost:8080/api/v1`. To override it, set
 Vite. For a different frontend origin, include it in the backend
 `CORS_ALLOWED_ORIGINS` setting.
 
-Run `npm test` for authentication and matching tests and `npm run build` for a
+Run `npm test` for authentication, worker API, profile validation, and demo matching tests and `npm run build` for a
 production build.
 
 ## Authentication and sessions
@@ -35,6 +36,24 @@ JavaScript running on the frontend origin can read `sessionStorage`, so an
 XSS vulnerability could expose the token. Avoid logging or sharing tokens,
 use HTTPS outside local development, and rely on backend authorization for
 protected data. The JWT payload is read locally only to schedule expiry.
+
+## Worker discovery and profile editing
+
+Find Workers uses the live catalog and server-side filters. Public profiles
+show advertised services, city and area, and any stated rate. A worker can
+log in, open the worker dashboard, and edit their profile and skill selection.
+An empty selection hides the profile from public discovery. Remove or replace
+inactive skills before saving. The bio is public, so keep contact and exact
+location details out of it.
+
+Both owner requests use the existing auth session. HTTP 401 and inactive
+account errors clear the session. An ordinary permission denial retains it.
+The editor shows field errors and keeps the draft when a save fails.
+
+Bookings for live profiles are unavailable. The AI Match demo can open a
+sample booking form using fictional workers. Demo requests do not contact
+anyone or affect live profiles. Demo scheduling and admin controls operate
+on sample data.
 
 ## Source guide
 

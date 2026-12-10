@@ -1,4 +1,10 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
+import WorkerProfileEditor from '../components/workers/WorkerProfileEditor.jsx';
+import { VerificationBadges } from '../components/workers/WorkerBadges.jsx';
+import useRequest from '../hooks/useRequest.js';
+import { workerApi, workerErrorMessage } from '../utils/workerApi.js';
+import { rateLabel } from '../utils/workerDiscovery.js';
+import { inactiveSelection } from '../utils/workerProfile.js';
 import KpiCard from '../components/ui/KpiCard.jsx';
 
 function IncomingRequests({ requests, onRequest }) {
@@ -44,70 +50,72 @@ function IncomingRequests({ requests, onRequest }) {
   );
 }
 
-function WorkerProfilePanel({ available, setAvailable, notify }) {
+function WorkerProfilePanel({ session, catalog }) {
+  const { withSession } = session;
+  const load = useCallback((signal) => withSession(workerApi.owner, signal), [withSession]);
+  const request = useRequest(load);
+  const [savedProfile, setSavedProfile] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const profile = savedProfile ?? request.data;
+  const inactive = profile ? inactiveSelection(profile.skillIds, profile.inactiveSkillIds, catalog.data) : [];
+  const skills = catalog.data?.filter(({ skillId }) => profile?.skillIds.includes(skillId) && !inactive.includes(skillId));
+
+  function onSaved(updated) {
+    setSavedProfile(updated);
+    setSaved(true);
+    setEditing(false);
+  }
+
   return (
     <aside className="panel right-panel">
       <h3>👷 My worker profile</h3>
-      <p className="worker-profile-subtitle">Arjun Patil · Plumbing</p>
-      <span className="pill green">✓ Verified</span>
-
-      <div className="status-box">
-        <div className="status-toggle">
-          <span>Available for work</span>
-          <button
-            className={`switch ${available ? 'on' : ''}`}
-            type="button"
-            onClick={() => setAvailable(!available)}
-            role="switch"
-            aria-checked={available}
-            aria-label="Available for work"
-          />
-        </div>
-        <p className="availability-description">
-          {available
-            ? 'Your profile can appear in matching results when your schedule is free.'
-            : 'Your profile is temporarily hidden from new requests.'}
-        </p>
-      </div>
-
-      <strong className="profile-progress-title">Profile completeness</strong>
-      <div className="profile-progress-track">
-        <div className="profile-progress-fill" />
-      </div>
-      <small>85% complete · Add certifications to improve trust</small>
-
-      <ul className="mini-list">
-        <li><span>Skills</span><strong>Plumbing, Tap repair</strong></li>
-        <li><span>Experience</span><strong>4 years</strong></li>
-        <li><span>Starting price</span><strong>₹450 / visit</strong></li>
-        <li><span>Service area</span><strong>Pune · 8 km</strong></li>
-      </ul>
-
-      <button
-        className="btn secondary wide"
-        type="button"
-        onClick={() => notify('Profile editing will be implemented when the backend is connected.')}
-      >
-        ✎ Edit profile (preview)
-      </button>
+      {request.loading && <p role="status">Loading your profile…</p>}
+      {request.error && <>
+        <p role="alert">{workerErrorMessage(request.error)}</p>
+        <button className="btn secondary" type="button" onClick={request.retry}>Retry</button>
+      </>}
+      {profile && <>
+        <p className="worker-profile-subtitle">{profile.fullName}</p>
+        <VerificationBadges worker={profile} />
+        {saved && <p role="status">Profile saved.</p>}
+        {editing ? <WorkerProfileEditor profile={profile} catalog={catalog} withSession={withSession}
+          onSaved={onSaved} onCancel={() => setEditing(false)} /> : <>
+          {profile.bio && <p className="worker-description">{profile.bio}</p>}
+          <ul className="mini-list">
+            <li><span>Skills</span><strong>{skills?.length ? skills.map(({ name }) => name).join(', ') :
+              profile.skillIds.length && !catalog.data ? `${profile.skillIds.length} selected` : 'No active skills selected'}</strong></li>
+            <li><span>Experience</span><strong>{profile.experienceYears} {profile.experienceYears === 1 ? 'year' : 'years'}</strong></li>
+            <li><span>Rate</span><strong>{rateLabel(profile)}</strong></li>
+            <li><span>Service area</span><strong>{profile.area}, {profile.city} · {profile.serviceRadiusKm} km radius</strong></li>
+          </ul>
+          {!!inactive.length && <p role="status">Some saved skills are inactive. Edit your profile to remove or replace them.</p>}
+          {!profile.skillIds.length && <p>Add a skill to appear in public discovery.</p>}
+          <button className="btn secondary wide" type="button" onClick={() => { setSaved(false); setEditing(true); }}>
+            ✎ Edit profile
+          </button>
+        </>}
+      </>}
     </aside>
   );
 }
 
-export default function WorkerDashboard({ requests, onRequest, available, setAvailable, notify }) {
+export default function WorkerDashboard({ session, catalog, requests, onRequest, available, setAvailable }) {
   const pendingCount = requests.filter((request) => request.status === 'Pending').length;
 
   return (
     <section className="view active">
       <div className="container">
         <div className="page-head">
-          <div className="eyebrow page-eyebrow">Worker portal · Demo</div>
-          <h1>Welcome back, Arjun 👋</h1>
-          <p>Manage your worker profile, availability, incoming work requests and completed jobs.</p>
+          <div className="eyebrow page-eyebrow">Worker portal</div>
+          <h1>Welcome back, {session.user.fullName} 👋</h1>
+          <p>Manage the profile shown in the worker directory.</p>
         </div>
 
         <div className="dashboard-grid">
           <div>
+            <h2>Work requests and scheduling demo</h2>
+            <p>Sample activity and controls have no effect on your live profile or bookings.</p>
             <div className="kpis">
               <KpiCard title="Pending requests" value={pendingCount} note="Awaiting response" />
               <KpiCard title="Completed jobs" value="24" note="Verified by clients" />
@@ -119,6 +127,14 @@ export default function WorkerDashboard({ requests, onRequest, available, setAva
             </div>
 
             <IncomingRequests requests={requests} onRequest={onRequest} />
+            <div className="panel list-panel status-box">
+              <div className="status-toggle">
+                <span>Demo availability</span>
+                <button className={`switch ${available ? 'on' : ''}`} type="button"
+                  onClick={() => setAvailable(!available)} role="switch"
+                  aria-checked={available} aria-label="Demo availability" />
+              </div>
+            </div>
 
             <div className="panel list-panel upcoming-jobs">
               <div className="title-row">
@@ -135,11 +151,7 @@ export default function WorkerDashboard({ requests, onRequest, available, setAva
             </div>
           </div>
 
-          <WorkerProfilePanel
-            available={available}
-            setAvailable={setAvailable}
-            notify={notify}
-          />
+          <WorkerProfilePanel session={session} catalog={catalog} />
         </div>
       </div>
     </section>

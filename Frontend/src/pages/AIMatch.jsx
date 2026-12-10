@@ -28,7 +28,7 @@ function ExampleAnalysis() {
   );
 }
 
-export default function AIMatch({ text, setText, result, setResult, onResults, notify }) {
+export default function AIMatch({ text, setText, result, setResult, onBrowse, onDemoRequest, notify }) {
   const [location, setLocation] = useState('Pune, Maharashtra');
   const [date, setDate] = useState('');
   const [confirmedCategory, setConfirmedCategory] = useState('');
@@ -52,7 +52,7 @@ export default function AIMatch({ text, setText, result, setResult, onResults, n
     <section className="view active">
       <div className="container">
         <div className="page-head">
-          <div className="eyebrow page-eyebrow">AI requirement assistant</div>
+          <div className="eyebrow page-eyebrow">AI requirement assistant · Demo</div>
           <h1>Describe your problem. We find the skill.</h1>
           <p>Try the interaction planned for our Gemini-powered service matching.</p>
         </div>
@@ -136,13 +136,14 @@ export default function AIMatch({ text, setText, result, setResult, onResults, n
                 <button
                   className="btn wide"
                   type="button"
-                  onClick={() => onResults(confirmedCategory || result.category)}
+                  onClick={() => onDemoRequest(confirmedCategory || result.category)}
                 >
-                  See matching workers →
+                  Try a demo work request →
                 </button>
               </div>
             )}
 
+            <button className="btn secondary wide" type="button" onClick={onBrowse}>Open live worker directory</button>
             <div className="ai-explanation">
               ℹ️ <strong>Prototype mode:</strong> This preview uses simple keyword matching.
               The production frontend will call Gemini through Spring Boot; manual category

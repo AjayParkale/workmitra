@@ -24,5 +24,5 @@ export default function useAuth() {
     };
   }, [auth]);
 
-  return { ...session, authenticate: auth.authenticate, retry: auth.retry, logout: auth.logout };
+  return { ...session, authenticate: auth.authenticate, retry: auth.retry, logout: auth.logout, withSession: auth.withSession };
 }

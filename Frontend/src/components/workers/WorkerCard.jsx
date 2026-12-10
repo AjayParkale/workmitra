@@ -1,47 +1,29 @@
 import React from 'react';
-import { Ratings, VerificationBadges } from './WorkerBadges.jsx';
+import { initials, rateLabel } from '../../utils/workerDiscovery.js';
+import { VerificationBadges } from './WorkerBadges.jsx';
 
-/** Reused for every worker shown in the search results. */
-export default function WorkerCard({ worker, onProfile, onBook }) {
+export default function WorkerCard({ worker, onProfile }) {
   return (
     <article className="panel worker-card">
-      <div className={`avatar ${worker.avatar}`} aria-hidden="true">
-        {worker.ini}
-      </div>
-
+      <div className="avatar a1" aria-hidden="true">{initials(worker.fullName)}</div>
       <div>
-        <h3>{worker.name}</h3>
-        <p>📍 Pune, Maharashtra · {worker.dist} km away</p>
-
+        <h3>{worker.fullName}</h3>
+        <p>📍 {worker.area}, {worker.city}</p>
         <div className="worker-tags">
           <VerificationBadges worker={worker} />
-          <span className="pill">{worker.category}</span>
+          {worker.skills.map((skill) => <span className="pill" key={skill.skillId}>{skill.name}</span>)}
         </div>
-
         <div>
-          <Ratings worker={worker} />{' '}
-          <span className="muted worker-experience">
-            · {worker.exp ? `${worker.exp} yrs experience` : 'New profile'}
-          </span>
+          <span className="pill orange">{worker.rating == null ? 'Not rated' : `★ ${worker.rating.toFixed(1)}`}</span>{' '}
+          <span className="muted worker-experience">· {worker.experienceYears} {worker.experienceYears === 1 ? 'year' : 'years'} of experience</span>
         </div>
-
-        <div className="worker-desc worker-description">{worker.desc}</div>
-
+        {worker.bio && <div className="worker-desc worker-description">{worker.bio}</div>}
         <div className="worker-actions">
-          <button className="btn sm secondary" type="button" onClick={() => onProfile(worker)}>
-            View profile →
-          </button>
-          <button className="btn sm" type="button" onClick={() => onBook(worker)}>
-            Send request
-          </button>
+          <button className="btn sm secondary" type="button" onClick={() => onProfile(worker.workerId)}>View profile →</button>
+          <small>Booking is demo only.</small>
         </div>
       </div>
-
-      <div className="worker-price">
-        <strong>₹{worker.price}</strong>
-        <small>per {worker.rate}</small>
-        <span className="pill teal">{worker.dist} km</span>
-      </div>
+      <div className="worker-price"><strong>{rateLabel(worker)}</strong></div>
     </article>
   );
 }

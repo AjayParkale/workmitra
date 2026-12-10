@@ -1,4 +1,4 @@
-const DEFAULT_BASE_URL = 'http://localhost:8080/api/v1';
+export const DEFAULT_BASE_URL = 'http://localhost:8080/api/v1';
 const NETWORK_MESSAGE = 'Could not reach the authentication service. Please try again.';
 
 const STATUS_MESSAGES = {

@@ -2,7 +2,9 @@
 
 The Java 21 and Spring Boot backend connects to PostgreSQL and runs Flyway at
 startup. It supports customer and worker registration, login, and current-account
-lookup. See the [authentication API contract](../docs/API_CONTRACT.md#authentication-decisions).
+lookup, the service catalog, and worker profiles and discovery. See the
+[authentication API contract](../docs/API_CONTRACT.md#authentication-decisions) and
+[worker API contract](../docs/API_CONTRACT.md#worker-profile-and-discovery).
 
 ## Run the application
 
@@ -57,6 +59,42 @@ unset access_token
 
 Logout clears the client token.
 
+## Worker profiles and discovery
+
+Flyway V2 seeds Home Services and Agriculture with eight starter skills.
+PostgreSQL generates the IDs. The migration preserves existing catalog rows
+and activity flags. If an existing category uses a seed name with a different
+slug or a seed slug with a different name, Flyway stops and reports the
+conflicting slug for review.
+
+| Method | Path | Access |
+|---|---|---|
+| GET | `/api/v1/skills` | Public |
+| GET | `/api/v1/workers` | Public |
+| GET | `/api/v1/workers/{workerId}` | Public |
+| GET | `/api/v1/workers/me` | Active worker |
+| PUT | `/api/v1/workers/me` | Active worker |
+
+Both lists default to 20 results per page and accept a page size up to 100.
+Read the catalog for category and skill IDs. Use `workerId` for public detail
+links and the bearer token from worker signup or login for either owner route.
+
+```sh
+curl -fsS 'http://localhost:8080/api/v1/skills?page=1&pageSize=20'
+curl -fsS 'http://localhost:8080/api/v1/workers?city=Pune&q=plumbing'
+
+curl -fsS http://localhost:8080/api/v1/workers/me \
+  -H "Authorization: Bearer ${access_token}"
+```
+
+A profile save replaces the editable fields and the skill selection. Use the
+[PUT request shape](../docs/API_CONTRACT.md#put-apiv1workersme) and supply every
+editable key. Keep contact and exact location details out of the public bio.
+Public discovery requires an active worker account and at least one active
+skill in an active category. A rejected profile or a profile with an empty
+skill selection is private. The owner response lists inactive linked skills
+so the worker can remove or replace them. Public profiles show `rating: null`.
+
 ## Run the backend tests
 
 Configure `TEST_DB_URL=jdbc:postgresql://localhost:5432/workmitra_test` and set
@@ -64,7 +102,17 @@ Configure `TEST_DB_URL=jdbc:postgresql://localhost:5432/workmitra_test` and set
 schemas in the separate test database. Run `mvn test` and `mvn package` from
 `Backend/`. Both commands run the test suite. Integration tests require the
 explicit test settings, reject `workmitra_db`, and remove their disposable
-schemas after the run. The auth tests use a signing key from test resources.
+schemas after the run. The API integration tests use a signing key from test
+resources. The V1 migration tests target version 1. The V2 migration tests
+cover a fresh catalog, V1 upgrades, and category conflicts.
+
+The following commands compile the backend and run the tests that require no
+PostgreSQL connection.
+
+```sh
+mvn -o test-compile
+mvn -o -Dtest=WorkerRouteSecurityTest,ProfileUpdateReaderTest,JwtSecretStartupTest,TestDatabaseSafetyTest test
+```
 
 Future write services must maintain `updated_at`, lowercase emails, and ensure
 worker profiles belong to worker accounts. Scheduling must explicitly use

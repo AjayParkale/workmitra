@@ -130,7 +130,26 @@ export function createAuthSession({
     }
   }
 
+  async function withSession(operation, signal) {
+    const currentSession = snapshot;
+    const currentToken = token;
+    const isCurrent = () => !signal?.aborted && snapshot === currentSession && token === currentToken;
+    const stale = () => new DOMException('Session request cancelled.', 'AbortError');
+    if (currentSession.status !== 'signedIn' || !checkExpiry() || signal?.aborted) throw stale();
+
+    try {
+      const result = await operation(currentToken, signal);
+      if (!isCurrent() || !checkExpiry()) throw stale();
+      return result;
+    } catch (error) {
+      if (!isCurrent() || !checkExpiry()) throw stale();
+      if (invalidatesSession(error)) logout(error.message);
+      throw error;
+    }
+  }
+
   return {
+    withSession,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

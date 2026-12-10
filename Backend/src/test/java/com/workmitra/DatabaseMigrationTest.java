@@ -21,7 +21,7 @@ class DatabaseMigrationTest {
     static void migrate() throws SQLException {
         database = TestDatabase.fromEnvironment();
         Flyway.configure().dataSource(database.url(), database.username(), database.password())
-                .schemas(database.schema()).load().migrate();
+                .schemas(database.schema()).target("1").load().migrate();
         connection = database.connect();
         connection.setSchema(database.schema());
     }
@@ -57,7 +57,7 @@ class DatabaseMigrationTest {
             }
         }
         Flyway.configure().dataSource(database.url(), database.username(), database.password())
-                .schemas(database.schema()).load().validate();
+                .schemas(database.schema()).target("1").load().validate();
     }
 
     @Test

@@ -19,18 +19,30 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.servlet.util.matcher.MvcRequestMatcher;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.servlet.handler.HandlerMappingIntrospector;
 
 @Configuration(proxyBeanMethods = false)
 @EnableMethodSecurity
 class SecurityConfig {
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http, JwtTokens tokens, AccountService accounts, ObjectMapper json)
-            throws Exception {
-        var publicAuth = new OrRequestMatcher(
+    SecurityFilterChain apiSecurity(HttpSecurity http, JwtTokens tokens, AccountService accounts, ObjectMapper json,
+            HandlerMappingIntrospector introspector) throws Exception {
+        var mvc = new MvcRequestMatcher.Builder(introspector);
+        var owner = mvc.pattern("/api/v1/workers/me");
+        var publicWorkerReads = new AndRequestMatcher(new NegatedRequestMatcher(owner), new OrRequestMatcher(
+                mvc.pattern(HttpMethod.GET, "/api/v1/skills"),
+                mvc.pattern(HttpMethod.GET, "/api/v1/workers"),
+                mvc.pattern(HttpMethod.GET, "/api/v1/workers/{workerId}")));
+        var publicRequests = new OrRequestMatcher(
+                publicWorkerReads,
                 new AntPathRequestMatcher("/api/v1/auth/register/customer", "POST"),
                 new AntPathRequestMatcher("/api/v1/auth/register/worker", "POST"),
                 new AntPathRequestMatcher("/api/v1/auth/login", "POST"));
@@ -38,6 +50,8 @@ class SecurityConfig {
 
         return http
                 .cors(Customizer.withDefaults())
+                .headers(headers -> headers.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(owner,
+                        (request, response) -> response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store"))))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(AbstractHttpConfigurer::disable)
@@ -49,9 +63,10 @@ class SecurityConfig {
                         .accessDeniedHandler((request, response, failure) -> errors.write(response, Error.FORBIDDEN)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/api/v1/**").permitAll()
-                        .requestMatchers(publicAuth).permitAll()
+                        .requestMatchers(owner).hasRole("WORKER")
+                        .requestMatchers(publicRequests).permitAll()
                         .anyRequest().authenticated())
-                .addFilterBefore(new BearerTokenFilter(publicAuth, tokens, accounts, errors),
+                .addFilterBefore(new BearerTokenFilter(publicRequests, tokens, accounts, errors),
                         AnonymousAuthenticationFilter.class)
                 .build();
     }
@@ -62,7 +77,7 @@ class SecurityConfig {
         var config = new CorsConfiguration();
         config.setAllowedOrigins(Arrays.stream(allowedOrigins.split(",")).map(String::strip)
                 .filter(origin -> !origin.isEmpty()).toList());
-        config.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "OPTIONS"));
         config.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/v1/**", config);

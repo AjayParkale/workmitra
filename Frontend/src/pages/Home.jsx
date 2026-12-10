@@ -1,5 +1,6 @@
 import React from 'react';
 import { serviceCategories } from '../data/demoData.js';
+import { serviceFilter } from '../utils/workerDiscovery.js';
 
 const EXAMPLE_REQUESTS = [
   { label: '🚰 Leaking tap', text: 'My bathroom tap is leaking' },
@@ -23,12 +24,12 @@ const HIRING_STEPS = [
   {
     number: '02',
     title: 'Compare suitable workers',
-    description: 'Review skills, availability, distance, pricing and trusted feedback. New workers get a fair chance too.',
+    description: 'Compare advertised skills, service areas, and rates in the live worker directory.',
   },
   {
     number: '03',
     title: 'Book and get it done',
-    description: 'Send a request, agree on the quote, and confirm completion. Leave feedback after the job.',
+    description: 'Explore how requests and bookings work in the demo.',
   },
 ];
 
@@ -42,7 +43,7 @@ function MatchingPreview() {
       <div className="matching-card">
         <div className="match-top">
           <strong>✦ &nbsp;Smart matching preview</strong>
-          <span className="pill">AI assisted</span>
+          <span className="pill">AI demo</span>
         </div>
 
         <div className="match-body">
@@ -85,7 +86,7 @@ function HomeHero({ prompt, setPrompt, onFindMatch, notify }) {
     <div className="hero-bg">
       <div className="container hero">
         <div className="hero-copy">
-          <div className="eyebrow">✦ &nbsp; Smarter local hiring with AI</div>
+          <div className="eyebrow">✦ &nbsp; AI matching demo</div>
           <h1>Good help is closer than you <span>think.</span></h1>
           <p className="hero-lead">
             Describe what you need in your own words. We'll help you discover skilled local
@@ -109,7 +110,7 @@ function HomeHero({ prompt, setPrompt, onFindMatch, notify }) {
                 📍 Pune, Maharashtra ▾
               </button>
               <button className="btn" type="button" onClick={onFindMatch}>
-                ✨ Find my match &nbsp; →
+                ✨ Try AI matching demo &nbsp; →
               </button>
             </div>
           </div>
@@ -150,7 +151,7 @@ function TrustStrip() {
   );
 }
 
-function ServiceGrid({ onCategory, navigate }) {
+function ServiceGrid({ onService, navigate, catalog }) {
   return (
     <div className="container section">
       <div className="section-head">
@@ -164,19 +165,25 @@ function ServiceGrid({ onCategory, navigate }) {
         </button>
       </div>
 
+      {catalog.loading && <p role="status">Loading services…</p>}
+      {catalog.error && (
+        <p role="alert">Could not load services. <button className="btn sm secondary" type="button" onClick={catalog.retry}>Retry</button></p>
+      )}
       <div className="categories">
-        {serviceCategories.map((service) => (
-          <button
+        {serviceCategories.map((service) => {
+          const filter = serviceFilter(service.name, catalog.data ?? []);
+          return <button
             className="cat-card"
             key={service.name}
             type="button"
-            onClick={() => onCategory(service.name)}
+            disabled={!filter}
+            onClick={() => onService(filter)}
           >
             <span className="icon">{service.icon}</span>
             <strong>{service.name === 'Repair' ? 'General repair' : service.name}</strong>
-            <small>{service.description} →</small>
-          </button>
-        ))}
+            <small>{catalog.data && !filter ? 'Currently unavailable' : service.description} {filter && '→'}</small>
+          </button>;
+        })}
       </div>
     </div>
   );
@@ -214,7 +221,7 @@ function WorkerCallToAction({ navigate }) {
         <div>
           <div className="eyebrow cta-eyebrow">For skilled local workers</div>
           <h2>Great at your work?<br />Let people find you.</h2>
-          <p>Create a profile, list your skills, manage availability and receive suitable requests.</p>
+          <p>Create a profile and list your skills in the worker directory.</p>
         </div>
         <button className="btn" type="button" onClick={() => navigate('worker')}>
           Explore Worker Dashboard →
@@ -225,7 +232,7 @@ function WorkerCallToAction({ navigate }) {
 }
 
 /** Homepage: compose the independent sections in the order shown to visitors. */
-export default function Home({ prompt, setPrompt, onFindMatch, navigate, onCategory, notify }) {
+export default function Home({ prompt, setPrompt, onFindMatch, navigate, onService, catalog, notify }) {
   return (
     <section className="view active">
       <HomeHero
@@ -235,7 +242,7 @@ export default function Home({ prompt, setPrompt, onFindMatch, navigate, onCateg
         notify={notify}
       />
       <TrustStrip />
-      <ServiceGrid onCategory={onCategory} navigate={navigate} />
+      <ServiceGrid onService={onService} navigate={navigate} catalog={catalog} />
       <HowItWorks />
       <WorkerCallToAction navigate={navigate} />
     </section>

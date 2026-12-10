@@ -32,8 +32,9 @@ export default function WorkRequestModal({ worker, initialText = '', onClose, on
   }
 
   return (
-    <Modal title="Request this worker" eyebrow="New work request" onClose={onClose}>
+    <Modal title="Request this worker" eyebrow="Demo work request" onClose={onClose}>
       <form className="form-stack" onSubmit={handleSubmit}>
+        <p>No real worker will be contacted.</p>
         <p className="request-summary">
           To: {worker.name} · {worker.category} · Starting at ₹{worker.price}/{worker.rate}
         </p>
@@ -82,7 +83,7 @@ export default function WorkRequestModal({ worker, initialText = '', onClose, on
           Quotes must be approved before the job proceeds.
         </div>
 
-        <button className="btn wide" type="submit">Send work request →</button>
+        <button className="btn wide" type="submit">Create demo request →</button>
       </form>
     </Modal>
   );

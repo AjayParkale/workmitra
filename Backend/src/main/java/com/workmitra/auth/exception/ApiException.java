@@ -10,6 +10,7 @@ public final class ApiException extends RuntimeException {
         UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "Authentication required."),
         ACCOUNT_INACTIVE(HttpStatus.FORBIDDEN, "This account is inactive."),
         FORBIDDEN(HttpStatus.FORBIDDEN, "Access denied."),
+        WORKER_NOT_FOUND(HttpStatus.NOT_FOUND, "Worker profile not found."),
         ACCOUNT_CONFLICT(HttpStatus.CONFLICT, "An account already uses that email or phone number."),
         INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.");
 

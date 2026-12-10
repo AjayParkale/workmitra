@@ -21,15 +21,18 @@
 - All 8 manual authentication testing categories passed.
 - Registration, login, JWT sessions, logout, and role-based access verified.
 - Authentication milestone completed.
+- Finalized the [Worker Profile and Discovery API contract](docs/API_CONTRACT.md#worker-profile-and-discovery) for the catalog, public directory and detail, and private worker profile.
+- Implemented Task 03B with a data-only Flyway V2 catalog seed and five Spring JDBC APIs for the catalog, discovery, and worker-owned profiles. Added integration coverage for V1 upgrades, privacy, validation, and concurrent saves and deactivation. Backend test compilation and all nine database-free tests passed. PostgreSQL integration test execution is pending.
+
+- Implemented Task 03C. React now uses the live catalog, worker search, public profiles, and authenticated profile editing. Demo booking, AI, scheduling, and admin actions use sample data. Frontend automated tests and the production build passed. Manual browser verification is pending.
 
 ## Pending — Worker Profile and Discovery
 
-- [ ] Finalize worker profile, categories, skills, and search API contracts.
-- [ ] Implement backend APIs.
-- [ ] Connect React worker profiles and search to PostgreSQL-backed APIs.
+- [ ] Run the V2 migration and worker API integration tests against the disposable PostgreSQL test database.
+- [ ] Manually verify the live directory and profile editor against the running backend, including session expiry and catalog deactivation.
 - [ ] Verify admin login using a provisioned admin account.
 
 ## Upcoming
 
 - [ ] Implement the remaining 11 approved tables gradually through new Flyway migrations as their features are built.
-- [ ] Deliver worker profiles and discovery, followed by booking and quotations, Gemini matching, and group jobs, reviews, and admin workflows. See the [roadmap](docs/ROADMAP.md) for acceptance criteria.
+- [ ] Implement availability scheduling separately using `worker_schedules` and `worker_time_off`, followed by bookings, quotations, Gemini matching, and group jobs, reviews, and admin workflows. See the [roadmap](docs/ROADMAP.md) for acceptance criteria.
