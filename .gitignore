@@ -22,3 +22,8 @@ coverage/
 
 # OS files
 .DS_Store
+
+# Local development documentation
+/AGENTS.md
+/START_HERE.md
+/docs/SKILLS_GUIDE.md
