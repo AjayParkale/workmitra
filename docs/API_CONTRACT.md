@@ -1,8 +1,8 @@
 # REST API Contract
 
-The authentication and worker profile/discovery contracts are final for the MVP. The other endpoints in the inventory are drafts.
+The authentication, worker profile/discovery, and worker availability contracts are final for the MVP. The other endpoints in the inventory are drafts.
 
-All endpoints use `/api/v1` and return JSON (except any future file uploads).
+All endpoints use `/api/v1` and return JSON except for empty `204 No Content` responses and any future file uploads.
 
 | Feature | Method and endpoint | User |
 |---|---|---|
@@ -15,6 +15,11 @@ All endpoints use `/api/v1` and return JSON (except any future file uploads).
 | Worker detail | `GET /workers/{workerId}` | Public |
 | Read own worker profile | `GET /workers/me` | Worker |
 | Update own worker profile | `PUT /workers/me` | Worker |
+| Read weekly schedule | `GET /workers/me/schedules` | Worker |
+| Replace weekly schedule | `PUT /workers/me/schedules` | Worker |
+| List current and upcoming time off | `GET /workers/me/time-off` | Worker |
+| Create time off | `POST /workers/me/time-off` | Worker |
+| Delete time off | `DELETE /workers/me/time-off/{timeOffId}` | Worker |
 | Create a service request | `POST /service-requests` | Customer |
 | View own service requests | `GET /service-requests/mine` | Customer |
 | Create booking/invite workers | `POST /bookings` | Customer |
@@ -368,3 +373,166 @@ Plan a future data-only Flyway V2 to seed these active categories and skills:
 | Agriculture | `agriculture` | Harvesting, Sowing, Weeding |
 
 Let PostgreSQL generate IDs. Resolve the category foreign key by slug and identify a skill by its category and case-insensitive name. Preserve existing records and activity flags. Review conflicting existing category names or slugs before implementing the seed. V2 adds no tables or worker assignments. Availability scheduling is a separate task that requires the approved `worker_schedules` and `worker_time_off` tables. Discovery describes advertised services and does not confirm availability for a job.
+
+## Worker availability
+
+All five owner routes require `Authorization: Bearer <token>` with a valid JWT. Load the current database account by the authenticated subject and require `ACTIVE` and `WORKER`. Resolve `worker_profiles.user_id = users.id` and scope every operation to that profile's ID. Profile completeness and verification status do not affect owner access. Send `Cache-Control: no-store` on every response, including errors and DELETE. Task 04B must apply the owner role and cache rules to these nested paths and add DELETE to the CORS allowed methods.
+
+Use the [worker ID rules](#worker-profile-and-discovery) for every database ID, including `scheduleId` and `timeOffId`. Only GET time-off accepts query parameters. Reject unexpected or repeated query keys, including repeated identical values. GET and DELETE require an empty body. PUT and POST require an `application/json` object. Reject unknown fields at every level, duplicate JSON keys, missing required values, invalid types and U+0000 in text. These violations return `400 VALIDATION_ERROR`.
+
+### GET /api/v1/workers/me/schedules
+
+Request without query parameters or body.
+
+```http
+GET /api/v1/workers/me/schedules HTTP/1.1
+Authorization: Bearer <token>
+```
+
+Return `200 OK` with the full active week sorted by `dayOfWeek ASC, startTime ASC`, then numeric `scheduleId ASC`. Each ID is `worker_schedules.id`. An empty week returns `{"slots":[]}`.
+
+```json
+{
+  "slots": [
+    {"scheduleId":"9","dayOfWeek":1,"startTime":"08:00","endTime":"12:00"},
+    {"scheduleId":"10","dayOfWeek":1,"startTime":"12:00","endTime":"16:00"},
+    {"scheduleId":"11","dayOfWeek":7,"startTime":"20:00","endTime":"24:00"}
+  ]
+}
+```
+
+### PUT /api/v1/workers/me/schedules
+
+Replace the entire week. The required `slots` array may be empty to clear all shifts. Each object requires exactly the three fields shown. The backend sets `is_active = true` for every saved slot. Reject client-supplied IDs, activity flags and timestamps. Example request body with the shared bearer and JSON headers.
+
+```json
+{
+  "slots": [
+    {"dayOfWeek":7,"startTime":"20:00","endTime":"24:00"},
+    {"dayOfWeek":1,"startTime":"08:00","endTime":"12:00"},
+    {"dayOfWeek":1,"startTime":"12:00","endTime":"16:00"}
+  ]
+}
+```
+
+Return `200 OK` after commit with the same sorted body as the GET example above for these saved IDs. An empty schedule prevents booking. Existing discovery rules still apply. Public discovery and worker profiles omit availability, and time-off reasons always remain private.
+
+- Use Asia/Kolkata local time. `dayOfWeek` is an integer from 1 (Monday) through 7 (Sunday). Multiple shifts per day are valid. Split overnight shifts at midnight.
+- Require exact `HH:mm` strings. Accept `startTime` from `00:00` through `23:59` and `endTime` from `00:01` through `24:00`, inclusive. Validate as minutes since midnight (0–1440), with start strictly before end. Preserve 1440 through database reads and writes. Java `LocalTime` cannot represent `24:00`.
+- Use half-open intervals `[start, end)`. Allow adjacency. Reject any same-day overlap, including duplicate slots, with `400` on `slots`.
+- Under the write locks below, diff the submitted and stored sets by weekday, start and end. Preserve unchanged rows, IDs, `created_at` and `updated_at`. Delete removed slots before inserting new ones. Roll back the entire replacement on failure.
+
+### GET /api/v1/workers/me/time-off
+
+Example request without body. Only the case-sensitive [pagination](#pagination) parameters are accepted.
+
+```http
+GET /api/v1/workers/me/time-off?page=1&pageSize=20 HTTP/1.1
+Authorization: Bearer <token>
+```
+
+Return `200 OK` with the owner's periods where `end_at > now()`, including ongoing periods (`start_at <= now() < end_at`). Use the same snapshot and reference time for the count and page. Sort by `startAt ASC` then numeric `timeOffId ASC` before paging. Default to page 1 and 20 items per page, maximum 100. Apply the existing integer formats, page bounds, totals and empty-page behavior.
+
+```json
+{
+  "items": [
+    {"timeOffId":"27","startAt":"2030-06-03T09:00:00+05:30","endAt":"2030-06-03T12:00:00+05:30","reason":"Appointment"},
+    {"timeOffId":"28","startAt":"2030-06-03T12:00:00+05:30","endAt":"2030-06-03T14:00:00+05:30","reason":null}
+  ],
+  "pagination":{"page":1,"pageSize":20,"totalItems":2,"totalPages":1}
+}
+```
+
+### POST /api/v1/workers/me/time-off
+
+Create one period. Example request and `201 Created` response after commit.
+
+```json
+{"startAt":"2030-06-03T03:30:00Z","endAt":"2030-06-03T12:00:00+05:30","reason":"  Appointment  "}
+```
+
+```json
+{"timeOffId":"27","startAt":"2030-06-03T09:00:00+05:30","endAt":"2030-06-03T12:00:00+05:30","reason":"Appointment"}
+```
+
+- Require `startAt` and `endAt` as ISO-8601 timestamp strings with explicit offsets (`+05:30`, `Z` or another valid offset). Reject offset-free timestamps. Compare instants and store finite `timestamptz` values. GET and POST always return ISO-8601 timestamps in Asia/Kolkata with offset `+05:30`, regardless of input offset. `timeOffId` is `worker_time_off.id`.
+- Require `startAt < endAt` and `endAt > now()`. A period may already have started. Return `400` on `endAt` for either failed comparison.
+- Optional `reason` accepts a string or null. Trim surrounding whitespace, normalize missing, empty or whitespace-only values to null and enforce at most 500 Unicode code points after trimming. Always include `reason` in owner responses.
+- Time off overrides regular shifts. Allow adjacent periods. Under the write locks, check all existing periods for this worker using `existing.start_at < new.end_at AND existing.end_at > new.start_at`. Return `409 Conflict` for any overlap, including exact duplicates.
+
+### DELETE /api/v1/workers/me/time-off/{timeOffId}
+
+```http
+DELETE /api/v1/workers/me/time-off/27 HTTP/1.1
+Authorization: Bearer <token>
+```
+
+Delete by both ID and owner profile ID. Return `204 No Content` with no response body after commit. A malformed ID returns `400` on `timeOffId`. An absent or foreign record returns the same `404 TIME_OFF_NOT_FOUND`. Editing uses DELETE followed by POST as separate transactions.
+
+### Availability errors
+
+All routes use the [existing error envelope and issue codes](#status-codes-and-errors). Return `401` with `WWW-Authenticate: Bearer` for missing, invalid or expired credentials or an unknown subject. Check account status before role. A missing linked profile returns `404 WORKER_NOT_FOUND`.
+
+| Route | Success | Expected errors |
+|---|---|---|
+| GET schedules | 200 | 400, 401, 403, 404 |
+| PUT schedules | 200 | 400, 401, 403, 404 |
+| GET time-off | 200 | 400, 401, 403, 404 |
+| POST time-off | 201 | 400, 401, 403, 404, 409 |
+| DELETE time-off/{timeOffId} | 204 | 400, 401, 403, 404 |
+
+Use the public field name for known fields, including slot fields. Use null for unknown keys and body-level issues. Report malformed JSON or duplicate keys as `INVALID_JSON`, unexpected keys or forbidden bodies as `UNEXPECTED_FIELD` and repeated pagination keys as `INVALID_VALUE`. Examples below are individual response bodies.
+
+```json
+{"error":{"code":"VALIDATION_ERROR","message":"Invalid request.","details":[{"field":null,"code":"INVALID_JSON"}]}}
+```
+
+```json
+{"error":{"code":"VALIDATION_ERROR","message":"Invalid request.","details":[{"field":"slots","code":"INVALID_VALUE"}]}}
+```
+
+```json
+{"error":{"code":"VALIDATION_ERROR","message":"Invalid request.","details":[{"field":"pageSize","code":"INVALID_VALUE"}]}}
+```
+
+```json
+{"error":{"code":"VALIDATION_ERROR","message":"Invalid request.","details":[{"field":"startAt","code":"INVALID_VALUE"}]}}
+```
+
+```json
+{"error":{"code":"VALIDATION_ERROR","message":"Invalid request.","details":[{"field":"timeOffId","code":"INVALID_VALUE"}]}}
+```
+
+```json
+{"error":{"code":"VALIDATION_ERROR","message":"Invalid request.","details":[{"field":null,"code":"UNEXPECTED_FIELD"}]}}
+```
+
+```json
+{"error":{"code":"UNAUTHORIZED","message":"Authentication required.","details":[]}}
+```
+
+```json
+{"error":{"code":"ACCOUNT_INACTIVE","message":"This account is inactive.","details":[]}}
+```
+
+```json
+{"error":{"code":"FORBIDDEN","message":"Access denied.","details":[]}}
+```
+
+```json
+{"error":{"code":"WORKER_NOT_FOUND","message":"Worker profile not found.","details":[]}}
+```
+
+```json
+{"error":{"code":"TIME_OFF_NOT_FOUND","message":"Time off not found.","details":[]}}
+```
+
+```json
+{"error":{"code":"TIME_OFF_CONFLICT","message":"Time off overlaps an existing period.","details":[]}}
+```
+
+### Task 04B persistence plan
+
+Use the approved [weekly schedule](DATABASE_SCHEMA.md#6-worker_schedules) and [time-off](DATABASE_SCHEMA.md#7-worker_time_off) definitions for Flyway V3. Enable PostgreSQL `btree_gist` before creating the active schedule exclusion constraint. Keep the minute precision checks, half-open integer ranges, finite timestamp checks, foreign keys, indexes and audit timestamps. Map camelCase fields to their snake_case columns and use `worker_profiles.id` for both `worker_id` foreign keys.
+
+For PUT schedules, POST time-off and DELETE time-off, use one READ COMMITTED transaction per request. Lock the authenticated `users` row with `FOR UPDATE`, recheck status and role, then lock its `worker_profiles` row with `FOR UPDATE`. Read the current availability and perform validation and writes under those locks through commit. The time-off unique key covers identical periods only. The locked overlap check serializes competing writes and handles partial overlaps. Map an exact-period uniqueness violation to the same `409 TIME_OFF_CONFLICT`. Map a schedule exclusion violation to the same `400` on `slots`.

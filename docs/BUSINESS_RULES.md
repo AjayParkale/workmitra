@@ -8,6 +8,14 @@ require confirmation before the related features are built.
 - Worker verification is a separate status from having an account; do not display an unverified worker as verified.
 - Self-reported experience is not the same as platform-confirmed performance.
 
+## Worker availability
+
+- Weekly shifts follow Asia/Kolkata local time, Monday (1) through Sunday (7). A worker may split a day into multiple shifts. Split overnight work at midnight, ending the first shift at 24:00 and starting the next at 00:00.
+- Use half-open intervals for shifts and time off. Adjacent periods may touch. Reject overlapping shifts on the same weekday and overlapping time off for the same worker. Time off overrides working hours, including when it starts before the current time and ends later.
+- Saving a schedule replaces the entire week. An empty week makes the worker unavailable for booking. Existing discovery eligibility still applies. Public discovery and worker profiles omit schedules and time off. Reasons always remain private.
+- Only the authenticated active worker can manage their own availability. Edit time off by deleting the period and creating a replacement. Each operation commits independently.
+- Future booking confirmation must check each local day's work against the union of active shifts and exclude time off. Protect committed work from changes that remove coverage or introduce conflicting time off. See the [availability contract](API_CONTRACT.md#worker-availability) and [transaction rules](DATABASE_SCHEMA.md#required-cross-table-integrity-triggers-and-transactions).
+
 ## Matching fairness
 - Only eligible workers with relevant skill, service area, and availability are candidates.
 - `rating = null` or `no reviews yet` means **unrated**. It must never be treated as a one-star or zero-star review.

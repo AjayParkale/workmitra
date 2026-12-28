@@ -34,7 +34,9 @@
 - [x] Backend connection failure and recovery.
 - [ ] Manual session expiry and catalog deactivation verification.
 - [ ] Verify admin login using a provisioned admin account.
+- [x] Task 04A — Worker Availability API Contract complete. Finalized the [five owner endpoints](docs/API_CONTRACT.md#worker-availability) and [availability rules](docs/BUSINESS_RULES.md#worker-availability). Verified the examples and checked compatibility with V1 ownership and the approved scheduling tables.
+
 ## Upcoming
 
-- [ ] Implement the remaining 11 approved tables gradually through new Flyway migrations as their features are built.
-- [ ] Implement availability scheduling separately using `worker_schedules` and `worker_time_off`, followed by bookings, quotations, Gemini matching, and group jobs, reviews, and admin workflows. See the [roadmap](docs/ROADMAP.md) for acceptance criteria.
+- [ ] Next implementation task, Task 04B — Backend Worker Availability. Enable `btree_gist` before Flyway V3 creates `worker_schedules` and `worker_time_off`. Implement and test the five owner routes, including transactional conflict checks, WORKER authorization, `Cache-Control: no-store` and DELETE in CORS allowed methods.
+- [ ] Implement the remaining approved tables gradually through new Flyway migrations as their features are built. See the [roadmap](docs/ROADMAP.md) for bookings, quotations, Gemini matching, group jobs, reviews and admin workflows.
