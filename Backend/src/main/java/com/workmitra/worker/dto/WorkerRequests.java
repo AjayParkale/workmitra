@@ -56,6 +56,11 @@ public final class WorkerRequests {
         checkQuery(parameters, Set.of());
     }
 
+    public static Paging pagination(Map<String, String[]> parameters) {
+        checkQuery(parameters, Set.of("page", "pageSize"));
+        return paging(parameters);
+    }
+
     public static long positiveId(String value, String field) {
         if (!POSITIVE_INTEGER.matcher(value).matches()) {
             throw issue(field, "INVALID_VALUE");

@@ -36,7 +36,19 @@
 - [ ] Verify admin login using a provisioned admin account.
 - [x] Task 04A — Worker Availability API Contract complete. Finalized the [five owner endpoints](docs/API_CONTRACT.md#worker-availability) and [availability rules](docs/BUSINESS_RULES.md#worker-availability). Verified the examples and checked compatibility with V1 ownership and the approved scheduling tables.
 
+## Task 04B — Worker Availability Backend
+
+- [x] Implemented Flyway V3 and the five [owner endpoints](docs/API_CONTRACT.md#worker-availability) with transactional schedule replacement, time-off conflict checks, owner authorization, no-store caching and DELETE CORS.
+- [x] Task 04B implementation and automated testing complete. All 60 backend tests passed with 0 failures, 0 errors and 0 skipped. Maven reported `BUILD SUCCESS`.
+- [x] Enabled `btree_gist` in both `workmitra_db` and `workmitra_test`. Flyway V3 applied successfully to `workmitra_db`. The application database now has 7 of 16 approved tables and the backend exposes 14 API endpoints.
+
+### Confirmed manual verification
+
+- [x] Weekly schedule GET and PUT each returned 200. PostgreSQL retained the saved schedule. An overlapping schedule returned 400.
+- [x] Time-off POST returned 201 and GET returned 200. Verified the Asia/Kolkata offset (`+05:30`) and pagination.
+- [x] Overlapping time off returned `409 TIME_OFF_CONFLICT`. Verified time-off deletion in PostgreSQL.
+
 ## Upcoming
 
-- [ ] Next implementation task, Task 04B — Backend Worker Availability. Enable `btree_gist` before Flyway V3 creates `worker_schedules` and `worker_time_off`. Implement and test the five owner routes, including transactional conflict checks, WORKER authorization, `Cache-Control: no-store` and DELETE in CORS allowed methods.
+- [ ] Next task — Task 04C — Frontend Availability Integration.
 - [ ] Implement the remaining approved tables gradually through new Flyway migrations as their features are built. See the [roadmap](docs/ROADMAP.md) for bookings, quotations, Gemini matching, group jobs, reviews and admin workflows.

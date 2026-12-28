@@ -24,7 +24,7 @@ record TestDatabase(String url, String username, String password, String schema)
                 var statement = connection.prepareStatement("SELECT current_database()");
                 var rows = statement.executeQuery()) {
             rows.next();
-            rejectApplicationDatabase(rows.getString(1));
+            requireTestDatabase(rows.getString(1));
         }
         return database;
     }
@@ -34,12 +34,12 @@ record TestDatabase(String url, String username, String password, String schema)
         if (properties == null || !properties.containsKey(PGProperty.PG_DBNAME.getName())) {
             throw new IllegalStateException("TEST_DB_URL must name a PostgreSQL test database");
         }
-        rejectApplicationDatabase(PGProperty.PG_DBNAME.get(properties));
+        requireTestDatabase(PGProperty.PG_DBNAME.get(properties));
     }
 
-    private static void rejectApplicationDatabase(String name) {
-        if ("workmitra_db".equalsIgnoreCase(name)) {
-            throw new IllegalStateException("Integration tests must never use workmitra_db");
+    private static void requireTestDatabase(String name) {
+        if (!"workmitra_test".equals(name)) {
+            throw new IllegalStateException("Integration tests require workmitra_test");
         }
     }
 

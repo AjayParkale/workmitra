@@ -1,7 +1,10 @@
 package com.workmitra.auth.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -12,6 +15,8 @@ import com.workmitra.auth.repository.AccountRepository.Identity;
 import com.workmitra.auth.repository.AccountRepository.Role;
 import com.workmitra.auth.repository.AccountRepository.Status;
 import com.workmitra.auth.service.AccountService;
+import com.workmitra.availability.dto.AvailabilityRequests;
+import com.workmitra.availability.service.AvailabilityService;
 import com.workmitra.worker.dto.ProfileUpdateReader;
 import com.workmitra.worker.dto.WorkerRequests.CatalogQuery;
 import com.workmitra.worker.dto.WorkerRequests.DiscoveryQuery;
@@ -41,7 +46,7 @@ import org.springframework.test.context.web.ServletTestExecutionListener;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest
-@Import({SecurityConfig.class, JwtTokens.class, ProfileUpdateReader.class})
+@Import({SecurityConfig.class, JwtTokens.class, ProfileUpdateReader.class, AvailabilityRequests.class})
 @TestPropertySource(locations = "classpath:auth-integration.properties")
 // The MVC slice uses bean stubs and can run without Mockito attaching a Java agent.
 @TestExecutionListeners({ServletTestExecutionListener.class, BeanOverrideTestExecutionListener.class,
@@ -54,6 +59,7 @@ class WorkerRouteSecurityTest {
 
     @TestBean private AccountService accounts;
     @TestBean private WorkerService workers;
+    @TestBean private AvailabilityService availability;
     @Autowired private MockMvc mvc;
     @Autowired private JwtTokens tokens;
 
@@ -90,6 +96,54 @@ class WorkerRouteSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andExpect(jsonPath("$.inactiveSkillIds").isEmpty());
+    }
+
+    @Test
+    void protectsNestedRoutesAndAllowsDeletePreflight() throws Exception {
+        String schedules = ME + "/schedules";
+        String timeOff = ME + "/time-off";
+        for (var request : List.of(get(schedules), put(schedules), get(timeOff), post(timeOff), delete(timeOff + "/1"))) {
+            mvc.perform(request.header(HttpHeaders.AUTHORIZATION, "Bearer invalid"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"))
+                    .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
+        }
+        mvc.perform(options(timeOff + "/1").header(HttpHeaders.ORIGIN, "http://localhost:5173")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "DELETE"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS,
+                        org.hamcrest.Matchers.containsString("DELETE")));
+    }
+
+    @Test
+    void rejectsAvailabilityHygieneViolationsBeforePersistence() throws Exception {
+        String schedules = ME + "/schedules";
+        String timeOff = ME + "/time-off";
+        String bearer = "Bearer " + tokens.issue(OWNER).accessToken();
+        for (var request : List.of(get(schedules).content("x"), get(timeOff).content("x"),
+                delete(timeOff + "/1").content("x"), get(schedules).param("page", "1"),
+                put(schedules).param("workerId", "8").contentType(MediaType.APPLICATION_JSON).content("{}"),
+                post(timeOff).param("page", "1").contentType(MediaType.APPLICATION_JSON).content("{}"),
+                delete(timeOff + "/1").param("workerId", "8"), get(timeOff).param("categoryId", "1"))) {
+            mvc.perform(request.header(HttpHeaders.AUTHORIZATION, bearer))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                    .andExpect(jsonPath("$.error.details[0].code").value("UNEXPECTED_FIELD"));
+        }
+        mvc.perform(get(timeOff).param("page", "1", "1").header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details[0].field").value("page"))
+                .andExpect(jsonPath("$.error.details[0].code").value("INVALID_VALUE"));
+        mvc.perform(put(schedules).header(HttpHeaders.AUTHORIZATION, bearer).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"slots":[{"dayOfWeek":1,"dayOfWeek":2,"startTime":"08:00","endTime":"09:00"}]}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details[0].code").value("INVALID_JSON"));
+    }
+
+    static AvailabilityService availability() {
+        return new AvailabilityService(null, null);
     }
 
     static AccountService accounts() {

@@ -12,6 +12,8 @@ class TestDatabaseSafetyTest {
                 () -> TestDatabase.validateUrl("jdbc:postgresql://localhost:5432/workmitra_db"));
         assertThrows(IllegalStateException.class,
                 () -> TestDatabase.validateUrl("jdbc:postgresql://localhost:5432/workmitra%5Fdb"));
+        assertThrows(IllegalStateException.class,
+                () -> TestDatabase.validateUrl("jdbc:postgresql://localhost:5432/postgres"));
         assertDoesNotThrow(() -> TestDatabase.validateUrl("jdbc:postgresql://localhost:5432/workmitra_test"));
     }
 }

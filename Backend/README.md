@@ -2,7 +2,7 @@
 
 The Java 21 and Spring Boot backend connects to PostgreSQL and runs Flyway at
 startup. It supports customer and worker registration, login, and current-account
-lookup, the service catalog, and worker profiles and discovery. See the
+lookup, the service catalog, worker profiles and discovery, and worker availability. See the
 [authentication API contract](../docs/API_CONTRACT.md#authentication-decisions) and
 [worker API contract](../docs/API_CONTRACT.md#worker-profile-and-discovery).
 
@@ -32,6 +32,26 @@ if the key is missing, invalid Base64, or too short.
 export JWT_SECRET="$(openssl rand -base64 32)"
 mvn spring-boot:run
 ```
+
+### PostgreSQL prerequisite for Flyway V3
+
+Install the PostgreSQL `btree_gist` extension files on the server. Enable the
+extension once in each database, including `workmitra_test`. A database
+administrator can preinstall it in a trusted schema, for example with
+`CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;`.
+
+If the extension is absent, V3 attempts installation in `public`. This requires
+a PostgreSQL version supporting trusted installation, `CREATE` on the database
+and permission to create objects in `public`. When those privileges are
+unavailable, arrange preinstallation and grant the migration role `USAGE` on
+the extension schema. Use a schema where only trusted roles can create objects.
+See [btree_gist](https://www.postgresql.org/docs/current/btree-gist.html) and
+[CREATE EXTENSION](https://www.postgresql.org/docs/current/sql-createextension.html).
+
+V3 looks up the installed schema in `pg_extension` and temporarily adds it
+after the Flyway target schema while creating the GiST exclusion constraint.
+It restores the original search path. The extension stays outside disposable
+test schemas and survives their cleanup.
 
 ## Try the authentication API
 
@@ -95,31 +115,66 @@ skill in an active category. A rejected profile or a profile with an empty
 skill selection is private. The owner response lists inactive linked skills
 so the worker can remove or replace them. Public profiles show `rating: null`.
 
+## Worker availability
+
+Flyway V3 adds `worker_schedules` and `worker_time_off`. The five
+[availability endpoints](../docs/API_CONTRACT.md#worker-availability)
+require an active worker's bearer token. They use `Cache-Control: no-store`
+and return database IDs as strings. CORS allows DELETE. Public worker
+responses omit availability and reasons.
+
+| Method | Path | Success |
+|---|---|---|
+| GET | `/api/v1/workers/me/schedules` | 200 |
+| PUT | `/api/v1/workers/me/schedules` | 200 |
+| GET | `/api/v1/workers/me/time-off` | 200 |
+| POST | `/api/v1/workers/me/time-off` | 201 |
+| DELETE | `/api/v1/workers/me/time-off/{timeOffId}` | 204 |
+
+Schedule replacement preserves unchanged rows and deletes removed shifts
+before inserting additions. Integer minutes preserve `24:00`. The GiST
+constraint prevents active overlaps. Time-off writes check for overlaps
+under owner locks and return `409 TIME_OFF_CONFLICT` for duplicates or
+partial overlaps. Time-off responses use `+05:30`.
+
+Reads use read-only REPEATABLE READ. Time-off paging uses the same snapshot
+and transaction timestamp for the count and results. Writes use READ COMMITTED
+and lock the user, recheck account status and role, then lock the worker
+profile before reading or changing availability.
+
 ## Run the backend tests
 
 Configure `TEST_DB_URL=jdbc:postgresql://localhost:5432/workmitra_test` and set
 `TEST_DB_USERNAME` and `TEST_DB_PASSWORD` for a user allowed to create and drop
 schemas in the separate test database. Run `mvn test` and `mvn package` from
 `Backend/`. Both commands run the test suite. Integration tests require the
-explicit test settings, reject `workmitra_db`, and remove their disposable
+explicit test settings, accept only `workmitra_test`, and remove their disposable
 schemas after the run. The API integration tests use a signing key from test
 resources. The V1 migration tests target version 1. The V2 migration tests
-cover a fresh catalog, V1 upgrades, and category conflicts.
+cover a fresh catalog, V1 upgrades, and category conflicts. V3 tests cover
+fresh installation, V2 upgrades, extension visibility and constraints.
 
-### Latest test results (28 December 2026)
-- Full backend test suite: 42 tests passed.
-- Failures: 0, Errors: 0, Skipped: 0.
-- V1 and V2 migrations, authentication, worker APIs,
-  validation, security and concurrent updates verified.
+### Latest verification — Task 04B (29 December 2026)
+
+All 60 backend automated tests passed with 0 failures, 0 errors and 0 skipped.
+Maven reported `BUILD SUCCESS`. The `btree_gist` extension is enabled in
+`workmitra_db` and `workmitra_test`. Flyway V3 applied successfully to
+`workmitra_db`, bringing the application database to 7 of 16 approved tables.
+The backend exposes 14 API endpoints.
+
+Manual checks confirmed the following results.
+
+- Weekly schedule GET and PUT each returned 200. Schedule persistence was verified in PostgreSQL. An overlapping schedule returned 400.
+- Time-off POST returned 201 and GET returned 200. The Asia/Kolkata offset (`+05:30`) and pagination were verified.
+- Overlapping time off returned `409 TIME_OFF_CONFLICT`. Time-off deletion was verified in PostgreSQL.
 
 The following commands compile the backend and run the tests that require no
 PostgreSQL connection.
 
 ```sh
 mvn -o test-compile
-mvn -o -Dtest=WorkerRouteSecurityTest,ProfileUpdateReaderTest,JwtSecretStartupTest,TestDatabaseSafetyTest test
+mvn -o -Dtest=WorkerRouteSecurityTest,ProfileUpdateReaderTest,JwtSecretStartupTest,TestDatabaseSafetyTest,AvailabilityRequestsTest test
 ```
 
 Future write services must maintain `updated_at`, lowercase emails, and ensure
-worker profiles belong to worker accounts. Scheduling must explicitly use
-`Asia/Kolkata`, which is also configured for JSON serialization.
+worker profiles belong to worker accounts.

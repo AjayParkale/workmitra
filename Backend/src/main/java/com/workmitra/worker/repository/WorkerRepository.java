@@ -109,6 +109,11 @@ public class WorkerRepository {
         }
     }
 
+    public Optional<Long> profileId(long userId) {
+        return jdbc.queryForList("SELECT id FROM worker_profiles WHERE user_id = :userId",
+                Map.of("userId", userId), Long.class).stream().findFirst();
+    }
+
     public Optional<Long> lockProfile(long userId) {
         return jdbc.queryForList("SELECT id FROM worker_profiles WHERE user_id = :userId FOR UPDATE",
                 Map.of("userId", userId), Long.class).stream().findFirst();

@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -57,12 +58,23 @@ public class WorkerService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OwnerProfile updateProfile(long userId, ProfileUpdate update) {
-        requireWorker(accounts.lockIdentity(userId).orElseThrow(() -> new ApiException(Error.UNAUTHORIZED)));
-        long workerId = workers.lockProfile(userId).orElseThrow(() -> new ApiException(Error.WORKER_NOT_FOUND));
+        long workerId = lockOwnerId(userId);
         requireActiveSkills(update.skillIds());
 
         workers.updateProfile(workerId, update);
         return loadOwner(userId);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public long ownerId(long userId) {
+        requireWorker(accounts.findIdentity(userId).orElseThrow(() -> new ApiException(Error.UNAUTHORIZED)));
+        return workers.profileId(userId).orElseThrow(() -> new ApiException(Error.WORKER_NOT_FOUND));
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public long lockOwnerId(long userId) {
+        requireWorker(accounts.lockIdentity(userId).orElseThrow(() -> new ApiException(Error.UNAUTHORIZED)));
+        return workers.lockProfile(userId).orElseThrow(() -> new ApiException(Error.WORKER_NOT_FOUND));
     }
 
     private OwnerProfile loadOwner(long userId) {

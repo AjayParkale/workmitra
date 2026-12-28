@@ -36,7 +36,7 @@ class SecurityConfig {
     SecurityFilterChain apiSecurity(HttpSecurity http, JwtTokens tokens, AccountService accounts, ObjectMapper json,
             HandlerMappingIntrospector introspector) throws Exception {
         var mvc = new MvcRequestMatcher.Builder(introspector);
-        var owner = mvc.pattern("/api/v1/workers/me");
+        var owner = mvc.pattern("/api/v1/workers/me/**");
         var publicWorkerReads = new AndRequestMatcher(new NegatedRequestMatcher(owner), new OrRequestMatcher(
                 mvc.pattern(HttpMethod.GET, "/api/v1/skills"),
                 mvc.pattern(HttpMethod.GET, "/api/v1/workers"),
@@ -77,7 +77,7 @@ class SecurityConfig {
         var config = new CorsConfiguration();
         config.setAllowedOrigins(Arrays.stream(allowedOrigins.split(",")).map(String::strip)
                 .filter(origin -> !origin.isEmpty()).toList());
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "OPTIONS"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/v1/**", config);
