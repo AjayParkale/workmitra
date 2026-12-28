@@ -13,13 +13,13 @@ and the initial Flyway migration.
 React registration and login work with persisted accounts. The backend verifies
 current accounts and enforces role checks. See the [authentication contract](API_CONTRACT.md#authentication-decisions).
 
-## Milestone 2 - Worker profiles and discovery (next)
+## Milestone 2 - Worker profiles and discovery (complete)
 
 - Implement the finalized [worker API contract](API_CONTRACT.md#worker-profile-and-discovery) on V1 tables and seed the initial catalog with a data-only V2 migration.
 - Connect the approved React profile and directory views to the catalog, profile, and paginated search APIs.
 - **Done when:** a worker can edit their profile and choose skills, eligible profiles appear once per search regardless of matching skill count, and public DTOs keep private fields out. Verify exclusion, precision, and rollback behavior.
 
-### Separate task - Worker availability
+### Separate task - Worker availability (next)
 
 Add the approved `worker_schedules` and `worker_time_off` tables and scheduling
 APIs separately. Connect scheduling to booking conflict checks before enabling

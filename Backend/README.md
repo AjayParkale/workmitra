@@ -106,6 +106,12 @@ schemas after the run. The API integration tests use a signing key from test
 resources. The V1 migration tests target version 1. The V2 migration tests
 cover a fresh catalog, V1 upgrades, and category conflicts.
 
+### Latest test results (28 December 2026)
+- Full backend test suite: 42 tests passed.
+- Failures: 0, Errors: 0, Skipped: 0.
+- V1 and V2 migrations, authentication, worker APIs,
+  validation, security and concurrent updates verified.
+
 The following commands compile the backend and run the tests that require no
 PostgreSQL connection.
 

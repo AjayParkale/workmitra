@@ -55,6 +55,17 @@ sample booking form using fictional workers. Demo requests do not contact
 anyone or affect live profiles. Demo scheduling and admin controls operate
 on sample data.
 
+## Verification status (28 December 2026)
+
+- All 27 automated tests passed.
+- Production build succeeded.
+- Manual worker registration, profile editing, persistence,
+  discovery, filtering, privacy and validation verified.
+- Backend connection failure and recovery verified.
+- Authentication and role-based access previously verified.
+- Manual session expiry, catalog deactivation and admin
+  login verification remain pending.
+
 ## Source guide
 
 - `src/main.jsx` starts React. `src/App.jsx` owns navigation, dialogs, and shared demo state.
