@@ -8,7 +8,6 @@ import com.workmitra.availability.service.AvailabilityService;
 import com.workmitra.worker.dto.WorkerRequests;
 import com.workmitra.worker.dto.WorkerResponses.Page;
 import jakarta.servlet.http.HttpServletRequest;
-import java.io.IOException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -35,7 +34,7 @@ class AvailabilityController {
 
     @GetMapping("/schedules")
     Schedule schedules(@AuthenticationPrincipal Identity identity, HttpServletRequest request) {
-        requireNoBody(request);
+        WorkerRequests.noBody(request);
         WorkerRequests.noQuery(request.getParameterMap());
         return availability.schedules(identity.id());
     }
@@ -49,7 +48,7 @@ class AvailabilityController {
 
     @GetMapping("/time-off")
     Page<TimeOff> timeOff(@AuthenticationPrincipal Identity identity, HttpServletRequest request) {
-        requireNoBody(request);
+        WorkerRequests.noBody(request);
         return availability.timeOff(identity.id(), WorkerRequests.pagination(request.getParameterMap()));
     }
 
@@ -65,19 +64,8 @@ class AvailabilityController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteTimeOff(@AuthenticationPrincipal Identity identity, HttpServletRequest request,
             @PathVariable String timeOffId) {
-        requireNoBody(request);
+        WorkerRequests.noBody(request);
         WorkerRequests.noQuery(request.getParameterMap());
         availability.deleteTimeOff(identity.id(), WorkerRequests.positiveId(timeOffId, "timeOffId"));
-    }
-
-    private static void requireNoBody(HttpServletRequest request) {
-        try {
-            if (request.getInputStream().read() == -1) {
-                return;
-            }
-        } catch (IOException failure) {
-            throw WorkerRequests.issue(null, "INVALID_JSON");
-        }
-        throw WorkerRequests.issue(null, "UNEXPECTED_FIELD");
     }
 }

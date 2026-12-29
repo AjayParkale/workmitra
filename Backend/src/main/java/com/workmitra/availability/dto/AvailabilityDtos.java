@@ -22,7 +22,7 @@ public final class AvailabilityDtos {
             return format(endMinute);
         }
 
-        private static String format(int minutes) {
+        public static String format(int minutes) {
             return String.format(Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60);
         }
     }

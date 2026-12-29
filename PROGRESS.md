@@ -98,7 +98,17 @@
 - [x] V4 applied successfully to `workmitra_db`. All four Flyway migrations succeeded and all 13 application tables were verified.
 - [x] Task 05B-1 complete.
 
+## Task 05B-2 — Individual Booking, Quotation and Job Completion APIs
+
+- [x] Implemented all eleven [routes](docs/API_CONTRACT.md#individual-bookings-quotations-and-completion) with strict validation, role checks, private responses, snapshot history and ordered write locks.
+- [x] Added retry, rejection, cancellation, quotation revisions, completion disputes and event history. Recheck availability at invitation and acceptance. Map named availability conflicts to HTTP 400 or 409, including deferred failures.
+- [x] All 87 backend tests passed with zero failures, errors or skips, including all seven `BookingIntegrationTest` cases on `workmitra_test`.
+- [x] Manually verified all 11 endpoints. The full lifecycle covered service request creation, booking, worker acceptance, quotation submission and approval, job start, completion reporting and customer confirmation. History and detail showed the completed booking.
+- [x] Verified booking privacy and early start. The worker gained access to private customer details after acceptance. Starting early recorded the actual start time and preserved the reservation.
+- [x] Verified that overlapping time off returned `409 TIME_OFF_CONFLICT`. Cancellation and worker rejection reopened the request. Retrying with the same request ID preserved earlier attempts in history.
+- [x] Task 05B-2 complete.
+
 ## Upcoming
 
-- [ ] Task 05B-2 — Implement booking, quotation and job completion APIs. Map availability conflicts to HTTP 400 for schedule coverage and 409 for time off.
+- [ ] Task 05C — Integrate individual bookings, quotations and job completion into the frontend.
 - [ ] Implement the remaining approved tables gradually through new Flyway migrations as their features are built. See the [roadmap](docs/ROADMAP.md) for bookings, quotations, Gemini matching, group jobs, reviews and admin workflows.

@@ -56,6 +56,26 @@ public class AvailabilityRepository {
         });
     }
 
+    private static final String COMMITTED = """
+            FROM booking_workers a JOIN bookings b ON b.id = a.booking_id
+            JOIN service_requests r ON r.id = b.service_request_id
+            WHERE a.worker_id = ? AND a.assignment_status IN ('CONFIRMED','IN_PROGRESS','COMPLETION_PENDING')
+            """;
+
+    // The caller holds the profile lock. Check the replacement as a whole, using
+    // the same daily coverage function as the deferred V4 constraint.
+    public void verifyCommittedCoverage(long workerId) {
+        jdbc.query("SELECT check_booking_coverage(a.worker_id, r) " + COMMITTED,
+                (org.springframework.jdbc.core.RowCallbackHandler) row -> {}, workerId);
+    }
+
+    public boolean conflictsWithWork(long workerId, Period period) {
+        return jdbc.queryForObject("SELECT EXISTS (SELECT 1 " + COMMITTED + """
+                AND EXISTS (SELECT FROM booking_work_intervals(r) w
+                            WHERE w.work_period && tstzrange(?, ?, '[)')))
+                """, Boolean.class, workerId, period.startAt(), period.endAt());
+    }
+
     public Page<TimeOff> timeOff(long workerId, Paging paging) {
         // PostgreSQL now() is fixed for the lifetime of the read transaction.
         String filter = " FROM worker_time_off WHERE worker_id = ? AND end_at > now()";

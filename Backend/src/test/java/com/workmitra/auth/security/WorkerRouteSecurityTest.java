@@ -17,6 +17,8 @@ import com.workmitra.auth.repository.AccountRepository.Status;
 import com.workmitra.auth.service.AccountService;
 import com.workmitra.availability.dto.AvailabilityRequests;
 import com.workmitra.availability.service.AvailabilityService;
+import com.workmitra.booking.dto.BookingRequests;
+import com.workmitra.booking.service.BookingService;
 import com.workmitra.worker.dto.ProfileUpdateReader;
 import com.workmitra.worker.dto.WorkerRequests.CatalogQuery;
 import com.workmitra.worker.dto.WorkerRequests.DiscoveryQuery;
@@ -46,7 +48,7 @@ import org.springframework.test.context.web.ServletTestExecutionListener;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest
-@Import({SecurityConfig.class, JwtTokens.class, ProfileUpdateReader.class, AvailabilityRequests.class})
+@Import({SecurityConfig.class, JwtTokens.class, ProfileUpdateReader.class, AvailabilityRequests.class, BookingRequests.class})
 @TestPropertySource(locations = "classpath:auth-integration.properties")
 // The MVC slice uses bean stubs and can run without Mockito attaching a Java agent.
 @TestExecutionListeners({ServletTestExecutionListener.class, BeanOverrideTestExecutionListener.class,
@@ -60,6 +62,7 @@ class WorkerRouteSecurityTest {
     @TestBean private AccountService accounts;
     @TestBean private WorkerService workers;
     @TestBean private AvailabilityService availability;
+    @TestBean private BookingService bookings;
     @Autowired private MockMvc mvc;
     @Autowired private JwtTokens tokens;
 
@@ -140,6 +143,38 @@ class WorkerRouteSecurityTest {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.details[0].code").value("INVALID_JSON"));
+    }
+
+    @Test
+    void protectsBookingRoutesAndRejectsInvalidRequestsWithoutDatabaseAccess() throws Exception {
+        String booking = "/api/v1/bookings/1";
+        String assignment = booking + "/assignments/2";
+        for (var route : List.of(post("/api/v1/service-requests"), post("/api/v1/bookings"),
+                get("/api/v1/bookings/mine"), get(booking), post(assignment + "/respond"),
+                post(assignment + "/quotations"), post("/api/v1/quotations/3/respond"),
+                post(assignment + "/start"), post(assignment + "/complete"),
+                post(assignment + "/completion/respond"), post(booking + "/cancel"))) {
+            mvc.perform(route.header(HttpHeaders.AUTHORIZATION, "Bearer invalid"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
+        }
+        String bearer = "Bearer " + tokens.issue(OWNER).accessToken();
+        for (var route : List.of(post("/api/v1/service-requests"), post("/api/v1/bookings"),
+                post("/api/v1/quotations/3/respond"), post(assignment + "/completion/respond"))) {
+            mvc.perform(route.header(HttpHeaders.AUTHORIZATION, bearer))
+                    .andExpect(status().isForbidden())
+                    .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
+        }
+        for (var route : List.of(get(booking).content("x"), get(booking).param("page", "1"),
+                get("/api/v1/bookings/mine").param("page", "1", "2"),
+                post(assignment + "/start").contentType(MediaType.APPLICATION_JSON).content("{\"x\":1}"))) {
+            mvc.perform(route.header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isBadRequest())
+                    .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
+        }
+    }
+
+    static BookingService bookings() {
+        return new BookingService(null, null, null, null);
     }
 
     static AvailabilityService availability() {

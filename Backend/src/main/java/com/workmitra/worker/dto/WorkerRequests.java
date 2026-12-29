@@ -4,6 +4,8 @@ import com.workmitra.auth.exception.ApiException;
 import com.workmitra.auth.exception.ApiException.FieldIssue;
 import com.workmitra.worker.dto.WorkerResponses.Page;
 import com.workmitra.worker.dto.WorkerResponses.Pagination;
+import jakarta.servlet.http.HttpServletRequest;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -50,6 +52,15 @@ public final class WorkerRequests {
                 optionalId(parameters, "skillId"), optionalText(parameters, "city", 120),
                 optionalText(parameters, "area", 160), optionalText(parameters, "q", 120),
                 verifiedOnly(parameters));
+    }
+
+    public static void noBody(HttpServletRequest request) {
+        try {
+            if (request.getInputStream().read() == -1) return;
+        } catch (IOException failure) {
+            throw issue(null, "INVALID_JSON");
+        }
+        throw issue(null, "UNEXPECTED_FIELD");
     }
 
     public static void noQuery(Map<String, String[]> parameters) {

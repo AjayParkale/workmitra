@@ -13,12 +13,9 @@ import com.workmitra.worker.dto.WorkerRequests;
 import com.workmitra.worker.dto.WorkerRequests.Paging;
 import com.workmitra.worker.dto.WorkerResponses.Page;
 import com.workmitra.worker.service.WorkerService;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import org.springframework.dao.DataAccessException;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,14 +46,8 @@ public class AvailabilityService {
             }
         }
         availability.deleteSlots(workerId, removed);
-        try {
-            availability.insertSlots(workerId, additions);
-        } catch (DataAccessException failure) {
-            if (failure.getCause() instanceof SQLException sql && "23P01".equals(sql.getSQLState())) {
-                throw WorkerRequests.issue("slots", "INVALID_VALUE");
-            }
-            throw failure;
-        }
+        availability.insertSlots(workerId, additions);
+        availability.verifyCommittedCoverage(workerId);
         return loadSchedule(workerId);
     }
 
@@ -79,14 +70,10 @@ public class AvailabilityService {
         if (!availability.validPeriod(period)) {
             throw WorkerRequests.issue("endAt", "INVALID_VALUE");
         }
-        if (availability.overlaps(workerId, period)) {
+        if (availability.overlaps(workerId, period) || availability.conflictsWithWork(workerId, period)) {
             throw new ApiException(Error.TIME_OFF_CONFLICT);
         }
-        try {
-            return availability.insertTimeOff(workerId, period);
-        } catch (DuplicateKeyException failure) {
-            throw new ApiException(Error.TIME_OFF_CONFLICT);
-        }
+        return availability.insertTimeOff(workerId, period);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)

@@ -126,7 +126,10 @@ public class AvailabilityRequests {
     }
 
     private static int minutes(JsonNode slot, String field, int min, int max) {
-        String value = string(slot, field);
+        return minutes(string(slot, field), field, min, max);
+    }
+
+    public static int minutes(String value, String field, int min, int max) {
         if (!TIME.matcher(value).matches()) {
             throw issue(field, "INVALID_VALUE");
         }

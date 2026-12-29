@@ -37,6 +37,8 @@ class SecurityConfig {
             HandlerMappingIntrospector introspector) throws Exception {
         var mvc = new MvcRequestMatcher.Builder(introspector);
         var owner = mvc.pattern("/api/v1/workers/me/**");
+        var privateRoutes = new OrRequestMatcher(owner, mvc.pattern("/api/v1/bookings/**"),
+                mvc.pattern("/api/v1/service-requests/**"), mvc.pattern("/api/v1/quotations/**"));
         var publicWorkerReads = new AndRequestMatcher(new NegatedRequestMatcher(owner), new OrRequestMatcher(
                 mvc.pattern(HttpMethod.GET, "/api/v1/skills"),
                 mvc.pattern(HttpMethod.GET, "/api/v1/workers"),
@@ -50,7 +52,7 @@ class SecurityConfig {
 
         return http
                 .cors(Customizer.withDefaults())
-                .headers(headers -> headers.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(owner,
+                .headers(headers -> headers.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(privateRoutes,
                         (request, response) -> response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store"))))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -64,6 +66,16 @@ class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/api/v1/**").permitAll()
                         .requestMatchers(owner).hasRole("WORKER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/bookings/mine", "/api/v1/bookings/{bookingId}")
+                            .hasAnyRole("CUSTOMER", "WORKER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/service-requests", "/api/v1/bookings",
+                                "/api/v1/quotations/{quotationId}/respond",
+                                "/api/v1/bookings/{bookingId}/assignments/{assignmentId}/completion/respond")
+                            .hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/bookings/{bookingId}/cancel")
+                            .hasAnyRole("CUSTOMER", "WORKER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/bookings/{bookingId}/assignments/{assignmentId}/**")
+                            .hasRole("WORKER")
                         .requestMatchers(publicRequests).permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(new BearerTokenFilter(publicRequests, tokens, accounts, errors),

@@ -1,22 +1,20 @@
 package com.workmitra.worker.dto;
 
+import static com.workmitra.common.StrictJson.decimal;
+import static com.workmitra.common.StrictJson.requirePair;
 import static com.workmitra.worker.dto.WorkerRequests.issue;
 
-import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectReader;
+import com.workmitra.common.StrictJson;
+import com.workmitra.common.StrictJson.Value;
 import com.workmitra.worker.dto.WorkerRequests.ProfileUpdate;
-import java.io.IOException;
 import java.math.BigDecimal;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -24,18 +22,14 @@ public class ProfileUpdateReader {
     private static final List<String> FIELDS = List.of("bio", "experienceYears", "rateAmount", "rateUnit",
             "city", "area", "latitude", "longitude", "serviceRadiusKm", "skillIds");
     private static final Set<String> NULLABLE = Set.of("bio", "rateAmount", "rateUnit", "latitude", "longitude");
-    private static final Pattern PLAIN_DECIMAL = Pattern.compile("-?[0-9]+(?:\\.[0-9]+)?");
-
-    private final ObjectMapper mapper;
-    private final ObjectReader fieldReader;
+    private final StrictJson reader;
 
     public ProfileUpdateReader(ObjectMapper mapper) {
-        this.mapper = mapper;
-        this.fieldReader = mapper.reader().without(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+        this.reader = new StrictJson(mapper);
     }
 
     public ProfileUpdate read(byte[] body) {
-        Map<String, Value> values = readObject(body);
+        Map<String, Value> values = reader.readObject(body, FIELDS);
         for (String field : FIELDS) {
             if (!values.containsKey(field) || (values.get(field).isNull() && !NULLABLE.contains(field))) {
                 throw issue(field, "REQUIRED");
@@ -59,39 +53,6 @@ public class ProfileUpdateReader {
         BigDecimal radius = decimal(values, "serviceRadiusKm", 2, "0", "200", false);
         return new ProfileUpdate(bio, experience, rate, unit, city, area, latitude, longitude, radius,
                 skillIds(values.get("skillIds")));
-    }
-
-    private Map<String, Value> readObject(byte[] body) {
-        if (body == null) {
-            throw issue(null, "INVALID_JSON");
-        }
-        Map<String, Value> values = new HashMap<>();
-        try (JsonParser parser = mapper.getFactory().createParser(body)) {
-            parser.enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
-            if (parser.nextToken() != JsonToken.START_OBJECT) {
-                throw issue(null, "INVALID_JSON");
-            }
-            while (parser.nextToken() == JsonToken.FIELD_NAME) {
-                String field = parser.currentName();
-                JsonToken token = parser.nextToken();
-                if (token == null) {
-                    throw issue(null, "INVALID_JSON");
-                }
-                // Retain numeric lexemes so exponent notation and trailing zeroes remain visible.
-                Value value = token.isNumeric() ? new Value(token, parser.getText(), null)
-                        : new Value(token, null, fieldReader.readTree(parser));
-                values.put(field, value);
-            }
-            if (parser.currentToken() != JsonToken.END_OBJECT || parser.nextToken() != null) {
-                throw issue(null, "INVALID_JSON");
-            }
-        } catch (IOException failure) {
-            throw issue(null, "INVALID_JSON");
-        }
-        if (!FIELDS.containsAll(values.keySet())) {
-            throw issue(null, "UNEXPECTED_FIELD");
-        }
-        return values;
     }
 
     private static String text(Map<String, Value> values, String field, int min, int max, boolean trim) {
@@ -121,33 +82,6 @@ public class ProfileUpdateReader {
         throw issue(field, "INVALID_VALUE");
     }
 
-    private static BigDecimal decimal(Map<String, Value> values, String field, int scale, String min, String max,
-            boolean inclusiveMin) {
-        Value value = values.get(field);
-        if (value.isNull()) {
-            return null;
-        }
-        if (!value.token().isNumeric()) {
-            throw issue(field, "INVALID_TYPE");
-        }
-        if (!PLAIN_DECIMAL.matcher(value.number()).matches()) {
-            throw issue(field, "INVALID_VALUE");
-        }
-        BigDecimal number = new BigDecimal(value.number());
-        int compareMin = number.compareTo(new BigDecimal(min));
-        if (number.scale() > scale || compareMin < 0 || (!inclusiveMin && compareMin == 0)
-                || number.compareTo(new BigDecimal(max)) > 0) {
-            throw issue(field, "INVALID_VALUE");
-        }
-        return number;
-    }
-
-    private static void requirePair(Object first, String firstField, Object second, String secondField) {
-        if ((first == null) != (second == null)) {
-            throw issue(first == null ? firstField : secondField, "INVALID_VALUE");
-        }
-    }
-
     private static Set<Long> skillIds(Value value) {
         if (value.token() != JsonToken.START_ARRAY) {
             throw issue("skillIds", "INVALID_TYPE");
@@ -160,11 +94,5 @@ public class ProfileUpdateReader {
             ids.add(WorkerRequests.positiveId(item.textValue(), "skillIds"));
         }
         return ids;
-    }
-
-    private record Value(JsonToken token, String number, JsonNode node) {
-        boolean isNull() {
-            return token == JsonToken.VALUE_NULL;
-        }
     }
 }

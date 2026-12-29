@@ -2,7 +2,7 @@
 
 The Java 21 and Spring Boot backend connects to PostgreSQL and runs Flyway at
 startup. It supports customer and worker registration, login, and current-account
-lookup, the service catalog, worker profiles and discovery, and worker availability. See the
+lookup, the service catalog, worker profiles and discovery, and worker availability, and individual bookings. See the
 [authentication API contract](../docs/API_CONTRACT.md#authentication-decisions) and
 [worker API contract](../docs/API_CONTRACT.md#worker-profile-and-discovery).
 
@@ -147,8 +147,7 @@ profile before reading or changing availability.
 ## Booking and quotation migration (Task 05B-1)
 
 Flyway V4 defines `service_requests`, `bookings`, `booking_workers`,
-`quotations`, `job_completions` and `booking_events`. Booking APIs are
-planned separately. See the [V4 transaction plan](../docs/API_CONTRACT.md#v4-transaction-and-availability-plan).
+`quotations`, `job_completions` and `booking_events`. See the [V4 transaction plan](../docs/API_CONTRACT.md#v4-transaction-and-availability-plan).
 
 The partial unique index limits each request to one active attempt. GiST
 protects the entire half-open reservation, including overnight gaps. Daily
@@ -172,10 +171,41 @@ dispute events. The service must append events in the same transaction.
 Only group outcomes can use the wider schema's cancellation path from
 COMPLETION_PENDING. V4 keeps payment status at NOT_REPORTED.
 
-The current availability service still needs to translate V4 constraint
-failures, including commit-time failures, to the contract's 400 schedule
-and 409 time-off errors. The migration supplies constraint names
-`worker_schedules_booking_coverage` and `worker_time_off_validate_conflicts`.
+## Individual booking APIs (Task 05B-2)
+
+All eleven [booking routes](../docs/API_CONTRACT.md#individual-bookings-quotations-and-completion)
+use authenticated active accounts and `Cache-Control: no-store`. Paths below
+are relative to `/api/v1`. A denotes `/bookings/{bookingId}/assignments/{assignmentId}`.
+
+| Method | Path | Caller | Success |
+|---|---|---|---|
+| POST | /service-requests | Customer | 201 |
+| POST | /bookings | Customer | 201 |
+| GET | /bookings/mine | Customer or worker | 200 |
+| GET | /bookings/{bookingId} | Owner or assigned worker | 200 |
+| POST | A/respond | Assigned worker | 200 |
+| POST | A/quotations | Assigned worker | 201 |
+| POST | /quotations/{quotationId}/respond | Owner | 200 |
+| POST | A/start | Assigned worker | 200 |
+| POST | A/complete | Assigned worker | 200 |
+| POST | A/completion/respond | Owner | 200 |
+| POST | /bookings/{bookingId}/cancel | Owner or eligible assigned worker | 200 |
+
+Keep the service request ID for booking retries. Rejection and cancellation
+reopen the request and preserve the old attempt. Creation and acceptance
+check eligibility, daily coverage, time off and reservations under locks.
+The service uses V4's coverage function, integer minutes for 24:00 and
+database action times. Read-only history and detail use REPEATABLE READ.
+The response hides private fields from invited and cancelled workers.
+
+Start requires an approved quote. Approval supersedes the old approved
+price before approving its replacement. A dispute resumes work and a new
+report updates the existing completion row. Use the latest assignment
+report event ID for confirmation or dispute.
+
+Availability writes check committed work under the profile lock. The API
+maps named PostgreSQL conflicts, including deferred commit failures, to
+400 on slots or 409 TIME_OFF_CONFLICT. Unexpected failures return 500.
 
 ## Run the backend tests
 
@@ -199,8 +229,28 @@ All 72 backend tests passed with zero failures, errors or skips. Flyway
 successfully applied V4 to `workmitra_db`. All four migrations succeeded
 and all 13 application tables were verified.
 
-Task 05B-2 will implement the booking APIs and map availability conflicts
-to the contract's HTTP 400 and 409 responses.
+### Task 05B-2 verification (complete)
+
+All 87 backend tests passed with zero failures, errors or skips, including
+all seven `BookingIntegrationTest` cases against `workmitra_test`.
+
+Manual verification passed for all 11 Task 05B-2 endpoints.
+
+- The customer created a service request and invited a worker. The worker
+  accepted and submitted a quotation. The customer approved it, the worker
+  started the job and reported completion, and the customer confirmed it.
+  Booking history and detail showed the completed job.
+- Only the owner and assigned worker could access the booking. The worker
+  could see the customer's address, coordinates, phone and description after
+  acceptance. These fields were hidden during invitation and after cancellation
+  or rejection.
+- After quotation approval, the worker could start early. The backend recorded
+  the actual start time and preserved the reserved period.
+- Time off overlapping committed work returned `409 TIME_OFF_CONFLICT`.
+- Cancellation and worker rejection each reopened the service request. A retry
+  with the same request ID created a new booking and preserved prior attempts.
+
+Task 05C frontend integration is pending.
 
 ### Previous verification — Task 04B (29 December 2026)
 
@@ -221,7 +271,7 @@ PostgreSQL connection.
 
 ```sh
 mvn -o test-compile
-mvn -o -Dtest=WorkerRouteSecurityTest,ProfileUpdateReaderTest,JwtSecretStartupTest,TestDatabaseSafetyTest,AvailabilityRequestsTest test
+mvn -o -Dtest=WorkerRouteSecurityTest,ProfileUpdateReaderTest,JwtSecretStartupTest,TestDatabaseSafetyTest,AvailabilityRequestsTest,BookingRequestsTest,BookingConstraintTest test
 ```
 
 Future write services must maintain `updated_at`, lowercase emails, and ensure
