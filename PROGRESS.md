@@ -79,7 +79,17 @@
 - [ ] Verify the final spacing and card alignment in a browser after the layout adjustment.
 - [ ] Verify session expiry, catalog deactivation and login with a provisioned admin account.
 
+## Task 05A — Individual Booking, Quotation and Job Completion API Contract
+
+- [x] Documented [eleven routes](docs/API_CONTRACT.md#individual-bookings-quotations-and-completion), strict JSON, privacy, history, errors and state transitions. Checked against the approved schema and V1–V3 backend.
+- [x] Planned V4 for the six approved tables, ordered locks, availability safeguards and reservation exclusion. The individual limit is a service rule so group bookings remain possible.
+- [x] Validated 37 fenced JSON examples and 12 inline booking examples. Checked booking ID types, offsets and money precision.
+- [x] Confirmed the [individual booking policies](docs/API_CONTRACT.md#confirmed-individual-booking-policies). Reopened requests require fresh date, eligibility and availability checks. Preserve all prior attempts and partial work. Either party can cancel after acceptance. Distance filtering belongs to matching. Actual start and completion times never extend a reservation or override another booking.
+- [x] Task 05A complete. The contract is final and V4 remains planned.
+
+**Known MVP limitation:** If the first POST succeeds but its response is lost, the client cannot recover the serviceRequestId through these routes. Once the ID is known, retry booking creation alone.
+
 ## Upcoming
 
-- [ ] Next task — Task 05A — Booking and Quotation Design.
+- [ ] Next task — Task 05B — V4 booking, quotation and job completion backend implementation.
 - [ ] Implement the remaining approved tables gradually through new Flyway migrations as their features are built. See the [roadmap](docs/ROADMAP.md) for bookings, quotations, Gemini matching, group jobs, reviews and admin workflows.

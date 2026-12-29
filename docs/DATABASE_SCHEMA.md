@@ -1,8 +1,7 @@
 # WorkMitra PostgreSQL database schema
 
 **Status:** The 16-table structure is approved. The scheduling and partial-completion
-policies below are confirmed. Other explicitly proposed workflow details remain
-subject to decisions before their implementation. This document defines the
+policies below are confirmed. Task 05A confirms the individual booking workflow. This document defines the
 target schema. See the [data model](DATA_MODEL.md#implementation-order) for the
 applied V1 tables and the order of future migrations.
 
@@ -683,6 +682,13 @@ booking, its service request, and affected assignment rows.
 The last two rows mean no update transition is made on the existing row. They
 describe the permitted customer workflow, not an SQL state update.
 
+For individual bookings, Task 05A excludes direct cancellation from
+`COMPLETION_PENDING` even though the wider schema supports group outcomes.
+The customer confirms or disputes the report first. A dispute resumes work.
+Record the dispute with a `REJECTED` event from `COMPLETION_PENDING` to
+`IN_PROGRESS`. Keep earlier reports in events when updating the unique
+completion row. See the [individual transition rules](API_CONTRACT.md#state-and-persistence).
+
 Assignment transitions are independent and per worker:
 
 ```text
@@ -707,7 +713,7 @@ are introduced. They use the approved tables.
 1. **`booking_workers_validate_confirmation`** — a deferred constraint trigger
    on insert/update of `booking_workers`. When an assignment becomes
    `CONFIRMED`, it locks the service request (`FOR UPDATE`) and verifies all of:
-   the request is open/bookable; `reserved_period` equals that request's
+   the request is bookable (in `BOOKING_IN_PROGRESS` for the active attempt); `reserved_period` equals that request's
    `[start_at,end_at)` range; the worker owns the requested active skill; their
    account is active; each daily work interval is covered by the union of
    active schedule intervals for its local weekday; no daily work interval
@@ -721,7 +727,9 @@ are introduced. They use the approved tables.
    and schedule changes must first lock the same `worker_profiles` row `FOR
    UPDATE`, then recheck availability under `READ COMMITTED`; this serializes
    competing writes. Reject schedule changes that remove coverage of committed
-   daily work. Acquire worker and request locks in one documented global order.
+   daily work. Check the final schedule union with a deferred constraint
+   trigger so replacing a week can remove and reinsert shifts atomically.
+   Follow the [V4 lock order](API_CONTRACT.md#v4-transaction-and-availability-plan).
 3. **`job_completions_validate_state`** — rejects a completion report unless
    its assignment is `COMPLETION_PENDING`. Confirmation advances the assignment
    to `COMPLETED` and recalculates the aggregate booking state. Spring Security
@@ -820,24 +828,18 @@ erDiagram
   users o|--o{ complaints : resolves
 ```
 
-## Review findings and decisions needing confirmation
+## Review findings and confirmed decisions
 
 Composite FKs on `booking_events` and `complaints`
 close a common integrity gap where an assignment could otherwise be attached to
 the wrong booking. The partial unique index and exclusion constraint protect
 both duplicate active attempts and concurrent worker double-booking.
 
-The following details were not fixed by the approved requirements, so they are
-explicit **PROPOSED decisions** to confirm before the irreversible migration:
+For Task 05A, the following rules apply to the approved schema.
 
-1. **Service-request statuses:** `DRAFT`, `OPEN`, `BOOKING_IN_PROGRESS`,
-   `FULFILLED`, and `CANCELLED` are proposed to distinguish the request from a
-   booking attempt. The supplied business rules only prescribe booking states.
-2. **Worker count:** the proposal limits one-worker work to home services and
-   permits multi-worker requests only for `AGRICULTURAL` work. Remove that
-   service validation if future home-service group work is a product goal.
-3. **Payment reporting:** `quotations.payment_status` is a user-reported demo
-   field only, proposed to satisfy the existing payment-policy wording. It
-   never represents a gateway transaction or verified payment.
-Different hours by day, skipped days, and separate work during overnight gaps
-require an approved model change.
+1. **Service requests:** Individual requests use `OPEN` → `BOOKING_IN_PROGRESS` → `FULFILLED`. Rejection or cancellation returns the request to `OPEN`. Recheck dates, worker eligibility and availability before creating a new attempt. Preserve all prior bookings and partial-work history. The group partial-outcome policy above remains separate.
+2. **Worker count:** Both work types support one worker. Task 05A enforces that limit in the service. The schema retains support for future agricultural group work.
+3. **Payment reporting:** Task 05A uses only `NOT_REPORTED`. Any future user-reported payment status requires a separate decision.
+4. **Individual assignments:** Only the customer cancels `REQUESTED`. Either party may cancel `ACCEPTED` or `IN_PROGRESS`. Record actual server times on Start and Complete even outside the reserved hours. These timestamps never change `reserved_period` or override another confirmed booking. Direct invitations check skill and availability. Distance filtering belongs to matching.
+
+See the [confirmed individual policies](API_CONTRACT.md#confirmed-individual-booking-policies).

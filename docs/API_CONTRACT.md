@@ -1,6 +1,6 @@
 # REST API Contract
 
-The authentication, worker profile/discovery, and worker availability contracts are final for the MVP. The other endpoints in the inventory are drafts.
+The authentication, worker profile/discovery, and worker availability contracts are final for the MVP. The individual booking, quotation and job completion contract is also final for the MVP. Other endpoints in the inventory are drafts.
 
 All endpoints use `/api/v1` and return JSON except for empty `204 No Content` responses and any future file uploads.
 
@@ -22,9 +22,16 @@ All endpoints use `/api/v1` and return JSON except for empty `204 No Content` re
 | Delete time off | `DELETE /workers/me/time-off/{timeOffId}` | Worker |
 | Create a service request | `POST /service-requests` | Customer |
 | View own service requests | `GET /service-requests/mine` | Customer |
-| Create booking/invite workers | `POST /bookings` | Customer |
-| View my bookings | `GET /bookings/mine` | Logged-in |
-| Respond to assignment | `POST /bookings/{id}/assignments/{assignmentId}/respond` | Assigned worker |
+| Create an individual booking | `POST /bookings` | Customer |
+| View my bookings | `GET /bookings/mine` | Customer or worker |
+| Read booking detail | `GET /bookings/{bookingId}` | Customer or assigned worker |
+| Respond to assignment | `POST /bookings/{bookingId}/assignments/{assignmentId}/respond` | Assigned worker |
+| Propose quotation | `POST /bookings/{bookingId}/assignments/{assignmentId}/quotations` | Assigned worker |
+| Respond to quotation | `POST /quotations/{quotationId}/respond` | Customer |
+| Start work | `POST /bookings/{bookingId}/assignments/{assignmentId}/start` | Assigned worker |
+| Report completion | `POST /bookings/{bookingId}/assignments/{assignmentId}/complete` | Assigned worker |
+| Respond to completion | `POST /bookings/{bookingId}/assignments/{assignmentId}/completion/respond` | Customer |
+| Cancel booking | `POST /bookings/{bookingId}/cancel` | Customer or assigned worker, subject to state |
 | Interpret customer description | `POST /ai/interpret` | Customer |
 | Get worker matches | `POST /matching/recommendations` | Customer |
 | Verify a worker | `POST /admin/workers/{id}/verification` | Admin |
@@ -536,3 +543,276 @@ Use the public field name for known fields, including slot fields. Use null for 
 Use the approved [weekly schedule](DATABASE_SCHEMA.md#6-worker_schedules) and [time-off](DATABASE_SCHEMA.md#7-worker_time_off) definitions for Flyway V3. Enable PostgreSQL `btree_gist` before creating the active schedule exclusion constraint. Keep the minute precision checks, half-open integer ranges, finite timestamp checks, foreign keys, indexes and audit timestamps. Map camelCase fields to their snake_case columns and use `worker_profiles.id` for both `worker_id` foreign keys.
 
 For PUT schedules, POST time-off and DELETE time-off, use one READ COMMITTED transaction per request. Lock the authenticated `users` row with `FOR UPDATE`, recheck status and role, then lock its `worker_profiles` row with `FOR UPDATE`. Read the current availability and perform validation and writes under those locks through commit. The time-off unique key covers identical periods only. The locked overlap check serializes competing writes and handles partial overlaps. Map an exact-period uniqueness violation to the same `409 TIME_OFF_CONFLICT`. Map a schedule exclusion violation to the same `400` on `slots`.
+
+## Individual bookings, quotations and completion
+
+Task 05A covers one customer, one service request and one assignment per booking attempt. The [approved schema](DATABASE_SCHEMA.md#8-service_requests) governs persistence. The [booking rules](BUSINESS_RULES.md#booking-workflow) govern the workflow. All paths below are relative to `/api/v1`.
+
+### Common protocol
+
+Require a bearer token, a current ACTIVE account and the role in the inventory. Check authentication and account status before role, then validate input, establish ownership, and check state and business guards. Use the [authentication errors](#status-codes-and-errors), including `WWW-Authenticate: Bearer` on 401. For these routes return 404 for inaccessible resource IDs even where the general ownership rule would return 403. Apply `Cache-Control: no-store` to success and error responses, including security filter responses. Match the literal `/bookings/mine` before `/bookings/{bookingId}` in routing and authorization.
+
+Use the [worker ID rules](#worker-profile-and-discovery) for every ID, including path variables. IDs are strings. All POST bodies are a single `application/json` object, including actions with body `{}`. GET has an empty body. Only history accepts query parameters. Reject unknown keys, duplicate JSON keys at any depth, trailing JSON, unexpected bodies, repeated parameters and type coercion. Reject invalid Unicode and U+0000. Use the [field issues](#status-codes-and-errors) and [availability error conventions](#availability-errors). Required fields are non-null. Optional fields may be omitted or null unless specified. Trim free text using the worker profile rules and count Unicode code points. Enums and IDs are exact. Responses include every shown key, including nulls and empty arrays.
+
+Use plain JSON decimal numbers, no exponent or rounding. Money is INR `numeric(12,2)`, 0 through 9999999999.99 inclusive, at most two fractional digits even for trailing zeros. Serialize with two places. Coordinates use the [profile precision and ranges](#put-apiv1workersme), with both present or both absent. Reject a half pair on the missing or null field. Timestamps use ISO 8601 with explicit offset. Return all instants in `+05:30` with seconds and up to six fractional digits when needed. Use database time captured after locking for action timestamps and the associated events. Never take actor, status, audit timestamps or payment state from clients.
+
+### POST /service-requests
+
+Customer confirms the requirements by submitting the form. Example request and 201 response.
+
+```json
+{
+  "description":"Repair the kitchen pipe",
+  "skillId":"31",
+  "workType":"HOME_SERVICE",
+  "workersRequired":1,
+  "startAt":"2030-06-03T08:00:00+05:30",
+  "endAt":"2030-06-04T17:00:00+05:30",
+  "dailyStartTime":"08:00",
+  "dailyEndTime":"17:00",
+  "budgetAmount":900.00,
+  "address":"12 River Road, Pune",
+  "latitude":null,
+  "longitude":null
+}
+```
+
+```json
+{
+  "serviceRequestId":"41",
+  "status":"OPEN",
+  "requirementsConfirmedAt":"2030-05-30T10:00:00+05:30",
+  "description":"Repair the kitchen pipe",
+  "skillId":"31",
+  "workType":"HOME_SERVICE",
+  "workersRequired":1,
+  "startAt":"2030-06-03T08:00:00+05:30",
+  "endAt":"2030-06-04T17:00:00+05:30",
+  "dailyStartTime":"08:00",
+  "dailyEndTime":"17:00",
+  "budgetAmount":900.00,
+  "currencyCode":"INR",
+  "address":"12 River Road, Pune",
+  "latitude":null,
+  "longitude":null
+}
+```
+
+| Input | `service_requests` column | Validation |
+|---|---|---|
+| description, address | description, address | Required strings, respectively 10–4000 and 5–500 characters after trimming. Keep contact and location details out of the description. |
+| skillId | skill_id | Required active skill in an active category. Unknown or inactive is 400 on skillId. |
+| workType | work_type | Required `HOME_SERVICE` for `home-services` or `AGRICULTURAL` for `agriculture` in V2. Reject a mismatch or unsupported category on workType. |
+| workersRequired | workers_required | Required JSON integer exactly 1 for either work type. |
+| startAt, endAt | start_at, end_at | Required finite timestamps, strict calendar dates, `YYYY-MM-DDTHH:mm:00Z` or the same with `±HH:mm` instead of Z. Require minute precision, start strictly in the future and end strictly later. Report order errors on endAt. |
+| dailyStartTime, dailyEndTime | daily_start_time, daily_end_time | Required local `HH:mm`, start 00:00–23:59, end 00:01–24:00, start strictly earlier. Report ordering errors on dailyEndTime. |
+| budgetAmount | budget_amount | Optional indicative total. Does not cap a quotation. |
+| latitude, longitude | latitude, longitude | Optional paired private coordinates. |
+
+Set `customer_id` from the authenticated user, `requirements_confirmed_at` to submission time, `currency_code` to INR and `status` explicitly to OPEN. Generate `id` as serviceRequestId. No draft or edit endpoint. Submitted requirements are immutable, including after confirmation. Changed requirements require a new service request.
+
+Use Asia/Kolkata for all calendar calculations. For each local date intersecting the half-open overall period, intersect that period with the date's half-open daily window. Interpret 24:00 as the next midnight and preserve it in the daily time column and DTO. Reject an empty intersection on any such date with 400 on endAt. A midnight end excludes the following date. The example has two work intervals, 08:00–17:00 on each date, and a single continuous reservation including the night. Never skip dates or substitute a different daily window.
+
+### POST /bookings
+
+```json
+{"serviceRequestId":"41","workerId":"72"}
+```
+
+Both fields are required. Resolve the customer's own confirmed OPEN request and the selected `worker_profiles.id`. Reject a group request or fulfilled request. Recheck the start, skill, worker eligibility and availability under locks. Create `bookings.service_request_id` with status REQUESTED, and `booking_workers.booking_id` and `worker_id` with response PENDING and assignment INVITED. Set invited_at and audit times, leave response, reservation, start and cancellation fields null. Set request status to BOOKING_IN_PROGRESS. Return 201 with the booking detail. The invitation holds no reservation.
+
+The frontend submits the two POSTs as one user flow, retaining serviceRequestId before the second call. A failed booking transaction leaves the OPEN request available. Retry only POST /bookings with the same ID and an eligible worker. After rejection or cancellation, retry a reopened request only after rechecking the booking dates, worker eligibility, daily coverage, time off and reservation conflicts under locks. Require a future start and a valid work interval on every local date. Create new booking and assignment IDs. Preserve every prior attempt and its partial-work history, including start times, quotations, completion reports, disputes and events. A duplicate active attempt returns 409, even with a different worker. After a lost booking response, inspect history by serviceRequestId before retrying. Reconcile other uncertain writes with detail before repeating them.
+
+**Known MVP limitation.** The approved schema has no idempotency key. A lost service-request response before the ID is received cannot be reconciled via booking history. The draft `GET /service-requests/mine` is outside these eleven routes. Do not automatically replay the first POST. A deliberate fresh submission can leave an unused OPEN request. Duplicate protection is per request ID, not across similar descriptions. No automatic expiry, request deletion or abandoned-request cleanup is specified.
+
+### GET /bookings/mine
+
+Customers see their own attempts. Workers see attempts containing their assignment, including declined and cancelled invitations. Filter by ownership before counting. Accept only `page` and `pageSize` with the [pagination contract](#pagination). Sort by `bookings.created_at DESC, bookings.id DESC` using numeric IDs. Use one read-only REPEATABLE READ snapshot for count and page. Return 200.
+
+```json
+{
+  "items":[{
+    "bookingId":"51","serviceRequestId":"41","status":"REQUESTED",
+    "createdAt":"2030-05-30T10:01:00+05:30","skillId":"31",
+    "startAt":"2030-06-03T08:00:00+05:30","endAt":"2030-06-04T17:00:00+05:30",
+    "assignmentId":"61","workerId":"72","responseStatus":"PENDING","assignmentStatus":"INVITED"
+  }],
+  "pagination":{"page":1,"pageSize":20,"totalItems":1,"totalPages":1}
+}
+```
+
+### GET /bookings/{bookingId} and mutation responses
+
+Return 200 for detail and the same complete detail shape for every successful booking mutation, with the status code below. Read a consistent snapshot. For mutations build the result in the write transaction and send it only after commit. Example immediately after booking creation.
+
+```json
+{
+  "bookingId":"51","status":"REQUESTED","createdAt":"2030-05-30T10:01:00+05:30","cancelledAt":null,
+  "serviceRequest":{
+    "serviceRequestId":"41","skillId":"31","workType":"HOME_SERVICE","workersRequired":1,
+    "description":"Repair the kitchen pipe","startAt":"2030-06-03T08:00:00+05:30",
+    "endAt":"2030-06-04T17:00:00+05:30","dailyStartTime":"08:00","dailyEndTime":"17:00",
+    "budgetAmount":900.00,"currencyCode":"INR","address":"12 River Road, Pune",
+    "latitude":null,"longitude":null,"customerPhone":"+919876543210"
+  },
+  "assignments":[{
+    "assignmentId":"61","workerId":"72","workerName":"Example Worker",
+    "responseStatus":"PENDING","assignmentStatus":"INVITED",
+    "invitedAt":"2030-05-30T10:01:00+05:30","respondedAt":null,"startedAt":null,
+    "reservedPeriod":null,"cancelledAt":null,"cancelledByRole":null,"cancellationReason":null,
+    "quotations":[],"completion":null
+  }],
+  "events":[
+    {"eventId":"81","assignmentId":null,"actorRole":"CUSTOMER","eventType":"BOOKING_CREATED","previousStatus":null,"newStatus":"REQUESTED","note":null,"occurredAt":"2030-05-30T10:01:00+05:30"},
+    {"eventId":"82","assignmentId":"61","actorRole":"CUSTOMER","eventType":"INVITED","previousStatus":null,"newStatus":"INVITED","note":null,"occurredAt":"2030-05-30T10:01:00+05:30"}
+  ]
+}
+```
+
+The booking fields map to `bookings` (bookingId = id). The nested request uses the creation mapping and excludes mutable request status and confirmation time. History flattens the indicated fields from the same sources. Assignment fields map to `booking_workers` (assignmentId = id), workerName joins the assigned user's full_name. Derive cancelledByRole from cancelled_by_user_id. Map a non-null reserved_period to the following object, including retained historical ranges.
+
+```json
+{"startAt":"2030-06-03T08:00:00+05:30","endAt":"2030-06-04T17:00:00+05:30"}
+```
+
+Order assignments by id, quotations by id and events by occurred_at then id, all ascending. Events map to `booking_events`, with eventId = id, assignmentId = booking_worker_id and actorRole from actor_user_id. Never expose actor IDs. The customer sees their own booking and the assigned worker sees only their own assignment and associated events. Reject foreign IDs, mismatched parent/child IDs and unrelated quotations with 404. Never require continued public discoverability to read history.
+
+Return the exact address, supplied coordinates and customerPhone (customer's current `users.phone_e164`) only to the owning customer and the worker on their own CONFIRMED, IN_PROGRESS, COMPLETION_PENDING or COMPLETED assignment. For an INVITED or CANCELLED assignment return null for all four fields to the worker, including after rejection or cancellation of a confirmed assignment. No safe approximate job location exists in the schema. Never derive one from an address or expose a worker's phone. Free text is user-authored. Warn users against including private information. Withhold the entire description from invited, rejected and cancelled workers because it may contain an address or phone. Apply the same redaction to free-text notes, details and cancellation reasons for those workers. Return null for redacted fields. Never expose time-off reasons, unrelated profiles or contact records.
+
+### Assignment actions and cancellation
+
+In this table `A` means `/bookings/{bookingId}/assignments/{assignmentId}`. Each row is a POST. The JSON column gives the entire body. All keys shown are required except optional details and completionNotes. Examples with alternatives are separate bodies.
+
+| Path | Caller | JSON | Success |
+|---|---|---|---|
+| A/respond | Assigned worker | `{"decision":"ACCEPT"}` or `{"decision":"REJECT","reason":"Unavailable"}` | 200 |
+| A/quotations | Assigned worker | `{"amount":850.00,"details":"Labour and parts","replacesQuotationId":null}` | 201 |
+| /quotations/{quotationId}/respond | Customer | `{"decision":"APPROVE"}` or `{"decision":"REJECT"}` | 200 |
+| A/start | Assigned worker | `{}` | 200 |
+| A/complete | Assigned worker | `{"completionNotes":"Pipe repaired"}` or `{}` | 200 |
+| A/completion/respond | Customer | `{"decision":"CONFIRM","reportEventId":"90"}` or `{"decision":"DISPUTE","reportEventId":"90","reason":"Leak remains"}` | 200 |
+| /bookings/{bookingId}/cancel | Customer or assigned worker subject to the state rules | `{"reason":"Work no longer needed"}` | 200 |
+
+Rejection of an invitation, cancellation and dispute require a trimmed reason of 1–1000 characters. A reason is forbidden for other decisions. Optional details and completionNotes are trimmed strings of at most 2000 characters, with blank normalized to null. The quotation predecessor key is required, null for the first proposal only. The reportEventId is the string ID of the latest assignment COMPLETION_REPORTED event. Require a match to guard against a delayed confirmation approving a later report after a dispute.
+
+### State and persistence
+
+The service derives aggregate and assignment states together. The response is the invitation decision and remains ACCEPTED after confirmation, even if later cancelled. The table gives the resulting values, with the source aggregate state required in each row.
+
+| Action | From | Booking | Response | Assignment |
+|---|---|---|---|---|
+| Invite | New | REQUESTED | PENDING | INVITED |
+| Accept | REQUESTED | ACCEPTED | ACCEPTED | CONFIRMED |
+| Reject | REQUESTED | REJECTED | REJECTED | CANCELLED |
+| Start | ACCEPTED | IN_PROGRESS | ACCEPTED | IN_PROGRESS |
+| Report | IN_PROGRESS | COMPLETION_PENDING | ACCEPTED | COMPLETION_PENDING |
+| Confirm | COMPLETION_PENDING | COMPLETED | ACCEPTED | COMPLETED |
+| Dispute | COMPLETION_PENDING | IN_PROGRESS | ACCEPTED | IN_PROGRESS |
+| Customer cancels | REQUESTED | CANCELLED | PENDING | CANCELLED |
+| Cancel after acceptance | ACCEPTED or IN_PROGRESS | CANCELLED | ACCEPTED | CANCELLED |
+
+Require the corresponding source assignment and response states as well. Terminal attempts cannot mutate. Reject direct cancellation during COMPLETION_PENDING. The invited worker uses REJECT rather than cancel. Accept and reject set responded_at. Acceptance rechecks eligibility and availability and sets reserved_period to exactly `[start_at,end_at)`. Rejection and cancellation each return the service request to OPEN in the same transaction. Rejection sets assignment cancellation metadata but leaves bookings.cancelled_at null. For cancellation set both cancelled_at fields. In both cases set assignment cancelled_by_user_id to the caller and cancellation_reason to the trimmed reason. Retain existing started_at, response and reservation snapshots. CANCELLED assignments fall outside the exclusion predicate. Never null a previously accepted reservation to release it.
+
+Start requires an APPROVED quotation. Set started_at once to the server instant of Start Job. Never reset it on dispute. Require a current approved quote and no pending proposal before reporting. Use the server instant of Complete as the worker's reported actual finish. No client backdating, inferred end time, automatic extension or automatic completion. If actual work falls outside the reserved interval, the recorded times expose that difference. Formal rescheduling and overtime conflict resolution remain future work.
+
+### Quotation history
+
+Each array element maps to `quotations` by booking_worker_id, with quotationId = id. Example of a pending revision.
+
+```json
+{"quotationId":"102","amount":850.00,"currencyCode":"INR","details":"Labour and parts","status":"PROPOSED","paymentStatus":"NOT_REPORTED","replacesQuotationId":"101","createdAt":"2030-06-03T09:00:00+05:30","approvedAt":null}
+```
+
+Allow a first proposal only in ACCEPTED. Allow revisions in ACCEPTED and IN_PROGRESS. Require the immediate predecessor to be the latest quotation on that assignment, even when that quote was rejected. This keeps a single chain under the unique replacement index. A rejected first quote can therefore be retried. Reject a second outstanding proposal. There is no worker withdrawal action. The customer must respond to the outstanding proposal before another proposal or completion. Cancellation closes a pending proposal as WITHDRAWN and keeps any approved quote as history.
+
+Only the owning customer can approve or reject a current PROPOSED quote in ACCEPTED or IN_PROGRESS. Rejection sets REJECTED, leaving approved_at null. The prior approved amount remains valid throughout proposal and rejection. On approval find the currently APPROVED row independently of the immediate predecessor. Set it to SUPERSEDED first, preserving approved_at, then set the proposed row to APPROVED and stamp approved_at in the same transaction. For example, if B replaces approved A and is rejected, C replaces B. Approving C supersedes A and leaves B rejected. Never edit quoted terms or links. Enforce the partial unique index for one approved quotation. Keep payment_status NOT_REPORTED on every row. No payment action or gateway.
+
+### Completion history
+
+The assignment's completion is null until the first report. Map the following fields to `job_completions` by booking_worker_id, with completionId = id. Example after a report.
+
+```json
+{"completionId":"111","workerReportedAt":"2030-06-04T16:50:00+05:30","customerConfirmedAt":null,"confirmationStatus":"REPORTED","completionNotes":"Pipe repaired"}
+```
+
+Insert once on report. After DISPUTED update that same row with the new worker_reported_at and notes (null if omitted), set REPORTED and clear customer_confirmed_at. Retain id and created_at. Confirm only the current report, set CONFIRMED and customer_confirmed_at, complete the assignment and booking and set the request to FULFILLED. Dispute sets DISPUTED with null customer_confirmed_at and resumes IN_PROGRESS. Preserve the report until the next report, including if subsequently cancelled. Never delete or reopen a confirmed completion. The append-only events retain earlier reports and disputes.
+
+### Event mapping
+
+Insert in the same transaction with actor_user_id from the principal and occurred_at from the action instant. Use null assignment ID for aggregate events. For assignment transitions previousStatus and newStatus are assignment states. For aggregate events use booking states. Creation has null previousStatus. Except where specified, note is null.
+
+- Creation appends BOOKING_CREATED then INVITED as shown. A decision appends assignment RESPONDED (INVITED to CONFIRMED or CANCELLED) then aggregate ASSIGNMENT_CONFIRMED or REJECTED. Include the rejection reason in both rejection events.
+- For start, report, confirmation and dispute append the assignment event followed by the aggregate event, using respectively STARTED, COMPLETION_REPORTED, COMPLETION_CONFIRMED and REJECTED. The reverse transition from COMPLETION_PENDING to IN_PROGRESS distinguishes a dispute from invitation rejection. Put the report notes or dispute reason on the assignment event. Its timestamp records the report or dispute time.
+- For each quotation change append assignment QUOTE_CHANGED with both statuses equal to the current assignment state and note exactly `quotationId=<id>;status=<status>` using the new quotation status. Record supersession before approval and withdrawal before cancellation.
+- Cancellation appends assignment then aggregate CANCELLED with the reason on both. Never update or delete events.
+
+### Errors and status codes
+
+All routes return 400 for invalid input, 401 for failed authentication, 403 for inactive accounts or incorrect roles and 500 INTERNAL_ERROR (An unexpected error occurred.) for unexpected failures. Use the existing envelope. POST /service-requests returns 201 or these common errors. GET /bookings/mine returns 200 or common errors. GET detail adds 404. POST /bookings and every action add 404 and 409 to their success and common statuses. Use empty details outside 400.
+
+```json
+{"error":{"code":"VALIDATION_ERROR","message":"Invalid request.","details":[{"field":"reason","code":"REQUIRED"}]}}
+```
+
+```json
+{"error":{"code":"BOOKING_CONFLICT","message":"Worker has an overlapping reservation.","details":[]}}
+```
+
+| HTTP | Code | Message | Condition |
+|---|---|---|---|
+| 404 | SERVICE_REQUEST_NOT_FOUND | Service request not found. | Missing or foreign serviceRequestId |
+| 404 | WORKER_NOT_FOUND | Worker profile not found. | Selected worker missing or outside public discovery |
+| 404 | BOOKING_NOT_FOUND | Booking not found. | Missing or inaccessible booking |
+| 404 | ASSIGNMENT_NOT_FOUND | Assignment not found. | Missing, foreign or mismatched assignment |
+| 404 | QUOTATION_NOT_FOUND | Quotation not found. | Missing or inaccessible quotation or predecessor |
+| 404 | REPORT_NOT_FOUND | Completion report not found. | Report event missing or outside the assignment |
+| 409 | ACTIVE_BOOKING_EXISTS | Service request already has an active booking. | Active attempt or unique-index conflict |
+| 409 | REQUEST_NOT_BOOKABLE | Service request cannot be booked. | Unconfirmed, closed, group or elapsed request |
+| 409 | WORKER_INELIGIBLE | Worker is no longer eligible for this job. | Eligibility check fails after ownership or discovery |
+| 409 | WORKER_UNAVAILABLE | Worker is unavailable for the requested hours. | Missing coverage or overlapping time off |
+| 409 | BOOKING_CONFLICT | Worker has an overlapping reservation. | Overlap or exclusion violation |
+| 409 | INVALID_BOOKING_STATE | Action is invalid for the current booking state. | Invalid transition, terminal or repeated action |
+| 409 | QUOTATION_REQUIRED | An approved quotation is required. | Start or report without an approved quote |
+| 409 | QUOTATION_PENDING | A quotation awaits a decision. | Another proposal or completion blocked |
+| 409 | QUOTATION_CONFLICT | Quotation is no longer current. | Stale predecessor or decision, or quotation uniqueness conflict |
+| 409 | STALE_REPORT | Completion report is no longer current. | Earlier report on this assignment |
+
+Check parent ownership before child IDs. For an owned booking, a worker attempting to cancel REQUESTED receives 403 FORBIDDEN. Check active attempt before request bookability, state before action-specific guards, then eligibility, daily availability and reservation overlap in order. A null predecessor on a revision or a non-null predecessor on an initial proposal is 400 on replacesQuotationId. An accessible quotation from another assignment is 404. For a stale report while another report awaits confirmation return STALE_REPORT. Do not leak identifiers in errors.
+
+### V4 transaction and availability plan
+
+Plan Flyway V4 for exactly `service_requests`, `bookings`, `booking_workers`, `quotations`, `job_completions` and `booking_events` in dependency order. Retain the [approved columns, checks, foreign keys, indexes and triggers](DATABASE_SCHEMA.md#required-cross-table-integrity-triggers-and-transactions), including finite bounds, numeric checks, composite event ownership, the partial unique replacement index and the existing btree_gist extension. Use database identity IDs. Maintain created_at and updated_at wherever defined. Do not add a one-assignment uniqueness constraint or restrict the table to workers_required = 1. Enforce the individual limit in the service. Keep group fulfillment and partial outcomes separate.
+
+Use one READ COMMITTED transaction per write. Resolve candidate IDs without locking, then acquire FOR UPDATE locks for all participating rows in this global order, ascending numeric ID within each table:
+
+1. users (customer and worker account, including the actor)
+2. worker_profiles
+3. service_requests
+4. bookings
+5. booking_workers
+6. quotations (all existing rows for the assignment)
+7. job_completions if present
+
+For catalog validation, acquire category then skill locks by ascending ID immediately after the profile stage and before requests, as in V1 profile saves. For service request creation lock the customer and catalog before insertion. Skip absent or irrelevant rows. Use the parent locks to serialize insertion of new attempts, assignments, quotes and completions. Recheck all links, caller status, role, ownership, state and relevant eligibility after locking. If the candidate set changed, roll back and resolve again in a new transaction. Never acquire an earlier lock after a later one. Keep locks through deferred checks and commit. Derive the actor from the verified subject, never a body ID. On any failure roll back all writes and events before mapping the error, including deferred constraint failures.
+
+For creation and acceptance require a confirmed individual request with start_at strictly later than the action time, an active customer, and a worker satisfying current discovery rules with the exact requested active skill and category. On acceptance recheck the invitation against the same requirements. A failed acceptance leaves the invitation pending. The worker can reject it or the customer can cancel it. Subsequent actions require current actor authorization and assignment ownership. Later changes to skill, verification or discovery eligibility do not invalidate previously accepted work.
+
+Check each daily interval for complete coverage by the union of active weekday shifts, including adjacent shifts. Reject any overlapping time off. For the entire overall span check overlap with the worker's reserved_period for CONFIRMED, IN_PROGRESS, COMPLETION_PENDING and COMPLETED assignments. Exclude the current invitation. Adjacent ranges are valid. Use `booking_workers_active_reservation_excl` as the final concurrency guard. Pending invitations may overlap. Only one can be accepted for overlapping periods.
+
+Implement the following V4 safeguards alongside the service checks.
+
+- `bookings_validate_transition` enforces the aggregate state machine, request eligibility, immutable terminal history and consistency with assignment facts. Use `ux_bookings_one_active_attempt_per_request` as the final duplicate guard. Protect confirmed request details and reservation snapshots from later changes.
+- `booking_workers_validate_confirmation` checks the final acceptance state, worker eligibility, frozen range, coverage, time off and worker count. The request is BOOKING_IN_PROGRESS at confirmation. Use the already locked request and profile. A deferred trigger must not acquire locks out of order.
+- `worker_time_off_validate_conflicts` rejects inserts and changes overlapping committed daily work. A deferred schedule constraint trigger checks the final union after inserts, updates and deletes, including replacement of the entire week. Check CONFIRMED, IN_PROGRESS and COMPLETION_PENDING assignments. Overnight gaps outside daily work can contain time off even though they remain reserved against other bookings. Completed work does not constrain future availability edits.
+- V3 availability writes already lock the owner and profile. Keep that order and check commitments under the same profile lock before writing. Read commitments without locking other users. Acceptance and availability changes serialize on that profile. Return 400 VALIDATION_ERROR with INVALID_VALUE on slots for lost coverage and 409 TIME_OFF_CONFLICT for conflicting time off, using existing availability envelopes. Deletion of time off releases a block.
+- Enforce quotation chain integrity and immutable terms, and `ux_quotations_one_approved_per_assignment`. Use `job_completions_validate_state` to enforce the current report and confirmation transitions and protect confirmed history. Check final cross-table consistency at commit where intermediate writes differ. Enforce `booking_events_enforce_append_only` and required cancellation events. No review, complaint or verification triggers in V4.
+
+### Confirmed individual booking policies
+
+- Use OPEN → BOOKING_IN_PROGRESS → FULFILLED. On rejection or cancellation return the individual request to OPEN for a new attempt with unchanged requirements and a future start. Only the customer may cancel REQUESTED. Either participant may cancel ACCEPTED or IN_PROGRESS. A worker attempting to cancel REQUESTED receives 403 FORBIDDEN.
+- Direct invitations use discovery, skill and availability checks. Coordinates remain optional. Leave service-area filtering to matching because neither profile nor request requires coordinates and the request has no structured area. The worker can decline an unsuitable invitation.
+- Record actual server times when Start and Complete are pressed, including outside reserved hours. A late report remains possible. Require a future start on creation and acceptance only. Actual timestamps never extend the reserved period or override another confirmed booking. Keep every reservation and its conflict checks independent of actual work times.
+
+### Recovery limits
+
+The eleven routes have the following recovery limits. A recoverable first POST would require a separately approved lookup or idempotency design. A pending proposal needs a customer decision or valid cancellation. A pending completion needs customer confirmation or dispute. There is no timeout, unilateral withdrawal or admin override in this scope. If a participant becomes inactive, the other participant can use only the actions their role and the current state allow. A pending completion can therefore remain unresolved.
