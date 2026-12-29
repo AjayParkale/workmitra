@@ -19,13 +19,17 @@ current accounts and enforces role checks. See the [authentication contract](API
 - Connect the approved React profile and directory views to the catalog, profile, and paginated search APIs.
 - **Done when:** a worker can edit their profile and choose skills, eligible profiles appear once per search regardless of matching skill count, and public DTOs keep private fields out. Verify exclusion, precision, and rollback behavior.
 
-### Separate task - Worker availability (next)
+### Worker Availability milestone (complete)
 
-Add the approved `worker_schedules` and `worker_time_off` tables and scheduling
-APIs separately. Connect scheduling to booking conflict checks before enabling
-real booking acceptance.
+Tasks 04A–04D finalized the availability contract, added the V3 schedule and
+time-off tables, connected the five owner endpoints to the dashboard and
+verified worker availability. See the [verification results](../PROGRESS.md#task-04d--worker-availability-verification).
 
 ## Milestone 3 - Bookings and quotations
+
+**Next task — Task 05A — Booking and Quotation Design**
+
+- Include weekly hours and time off in booking conflict checks before enabling real booking acceptance.
 - Individual request/accept/reject/completion, conflict prevention, history, quotation approval.
 - **Done when:** both roles can complete an end-to-end booking flow.
 

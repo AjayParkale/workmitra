@@ -23,8 +23,8 @@ export function workerErrorMessage(error) {
   return error.message;
 }
 
-export function createWorkerApi(baseUrl = import.meta.env?.VITE_API_BASE_URL || DEFAULT_BASE_URL, fetcher = fetch) {
-  async function request(path, { token, signal, fields } = {}) {
+export function createWorkerRequest(baseUrl = import.meta.env?.VITE_API_BASE_URL || DEFAULT_BASE_URL, fetcher = fetch) {
+  return async function request(path, { token, signal, fields, method = fields ? 'PUT' : 'GET' } = {}) {
     signal?.throwIfAborted();
     const headers = { Accept: 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -33,7 +33,7 @@ export function createWorkerApi(baseUrl = import.meta.env?.VITE_API_BASE_URL || 
     let response;
     try {
       response = await fetcher(`${baseUrl.replace(/\/+$/, '')}${path}`, {
-        method: fields ? 'PUT' : 'GET',
+        method,
         headers,
         body: fields ? JSON.stringify(fields) : undefined,
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
@@ -44,6 +44,7 @@ export function createWorkerApi(baseUrl = import.meta.env?.VITE_API_BASE_URL || 
       throw new AuthApiError('Could not reach the worker service. Please try again.');
     }
 
+    if (method === 'DELETE' && response.status === 204) return;
     let body;
     try {
       body = await response.json();
@@ -57,7 +58,11 @@ export function createWorkerApi(baseUrl = import.meta.env?.VITE_API_BASE_URL || 
     }
     if (!body) throw new AuthApiError('The worker service returned an unexpected response.');
     return body;
-  }
+  };
+}
+
+export function createWorkerApi(baseUrl, fetcher) {
+  const request = createWorkerRequest(baseUrl, fetcher);
 
   function skills(query = {}, signal) {
     return request('/skills' + queryString(query, ['page', 'pageSize', 'categoryId']), { signal });

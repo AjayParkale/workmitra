@@ -48,7 +48,38 @@
 - [x] Time-off POST returned 201 and GET returned 200. Verified the Asia/Kolkata offset (`+05:30`) and pagination.
 - [x] Overlapping time off returned `409 TIME_OFF_CONFLICT`. Verified time-off deletion in PostgreSQL.
 
+## Task 04C — Frontend Worker Availability Integration
+
+- [x] Connected the worker dashboard to all five authenticated availability endpoints. Replaced the demo toggle with weekly schedule editing and paginated time off. Booking, AI matching and admin actions remain demos.
+- [x] Added whole-week replacement, adjacent shifts, midnight endings, custom and full-day time off in India Standard Time, optional reasons, conflict messages and confirmed deletion.
+- [x] Added retries, draft preservation, duplicate submission guards and stale request cancellation. Private data clears on logout or account change.
+- [x] Ran `npm test` and `npm run build` in Frontend. All 37 tests passed (27 existing and 10 new) and the production build succeeded. All 10 availability tests also passed with `TZ=America/Los_Angeles`.
+- [x] Added Weekly hours and Time off tabs, compact day rows, presets, day toggles and copying between enabled days. Task 04C complete.
+
+## Task 04D — Worker Availability Verification
+
+- [x] Set 32px spacing below the welcome section. The profile card and statistics share a grid row on desktop. Manage Availability follows Upcoming Jobs.
+- [x] Frontend `npm test` passed all 40 tests, including 13 availability tests, with zero failures or skips. `npm run build` and `git diff --check` passed.
+- [x] Previously verified backend suite passed 60/60 in Task 04B.
+
+### Confirmed manual results
+
+- [x] Weekly presets applied to the draft and saved schedules persisted after reload.
+- [x] Multiple shifts per day and adjacent slots worked. Overlapping shifts were rejected.
+- [x] Day toggles and copying shifts to enabled days worked. Midnight endings retained `24:00`.
+- [x] Full-day time off ended at midnight the next day, including the transition from December 31 to January 1.
+- [x] Overlapping time off was rejected and confirmed deletion removed the period.
+- [x] The dashboard showed backend failures and recovered after retry. Each worker saw only their own availability.
+- [x] The responsive layout worked and unsaved drafts survived tab switches.
+
+**Task 04D and the Worker Availability milestone are complete.**
+
+### Remaining manual checks
+
+- [ ] Verify the final spacing and card alignment in a browser after the layout adjustment.
+- [ ] Verify session expiry, catalog deactivation and login with a provisioned admin account.
+
 ## Upcoming
 
-- [ ] Next task — Task 04C — Frontend Availability Integration.
+- [ ] Next task — Task 05A — Booking and Quotation Design.
 - [ ] Implement the remaining approved tables gradually through new Flyway migrations as their features are built. See the [roadmap](docs/ROADMAP.md) for bookings, quotations, Gemini matching, group jobs, reviews and admin workflows.

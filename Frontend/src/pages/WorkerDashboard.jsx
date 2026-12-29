@@ -1,4 +1,6 @@
 import React, { useCallback, useState } from 'react';
+import WeeklyScheduleEditor from '../components/workers/WeeklyScheduleEditor.jsx';
+import TimeOffManager from '../components/workers/TimeOffManager.jsx';
 import WorkerProfileEditor from '../components/workers/WorkerProfileEditor.jsx';
 import { VerificationBadges } from '../components/workers/WorkerBadges.jsx';
 import useRequest from '../hooks/useRequest.js';
@@ -100,22 +102,61 @@ function WorkerProfilePanel({ session, catalog }) {
   );
 }
 
-export default function WorkerDashboard({ session, catalog, requests, onRequest, available, setAvailable }) {
+function ManageAvailability({ withSession }) {
+  const tabs = ['Weekly hours', 'Time off'];
+  const [selected, setSelected] = useState(0);
+
+  function navigate(event) {
+    const positions = { ArrowLeft: 1 - selected, ArrowRight: 1 - selected, Home: 0, End: 1 };
+    const next = positions[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setSelected(next);
+    event.currentTarget.children[next].focus();
+  }
+
+  return (
+    <section className="panel list-panel availability">
+      <h2>Manage Availability</h2>
+      <p>All times are in India Standard Time (UTC+05:30). Time off overrides weekly hours.</p>
+      <div className="button-pair" role="tablist" aria-label="Manage availability" onKeyDown={navigate}>
+        {tabs.map((name, index) => (
+          <button key={name} type="button" role="tab" id={`availability-tab-${index}`}
+            aria-controls={`availability-panel-${index}`} aria-selected={selected === index}
+            tabIndex={selected === index ? 0 : -1} onClick={() => setSelected(index)}
+            className={`btn sm ${selected === index ? '' : 'secondary'}`}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id="availability-panel-0" aria-labelledby="availability-tab-0" hidden={selected !== 0}>
+        <WeeklyScheduleEditor withSession={withSession} />
+      </div>
+      <div role="tabpanel" id="availability-panel-1" aria-labelledby="availability-tab-1" hidden={selected !== 1}>
+        <TimeOffManager withSession={withSession} />
+      </div>
+    </section>
+  );
+}
+
+export default function WorkerDashboard({ session, catalog, requests, onRequest }) {
   const pendingCount = requests.filter((request) => request.status === 'Pending').length;
 
   return (
     <section className="view active">
       <div className="container">
-        <div className="page-head">
+        <div className="page-head worker-welcome">
           <div className="eyebrow page-eyebrow">Worker portal</div>
           <h1>Welcome back, {session.user.fullName} 👋</h1>
-          <p>Manage the profile shown in the worker directory.</p>
+          <p>Manage your availability and public worker profile.</p>
         </div>
 
         <div className="dashboard-grid">
+          <div className="work-requests-heading">
+            <h2>Work requests and bookings · Demo</h2>
+            <p>Sample requests and jobs are separate from your saved availability.</p>
+          </div>
           <div>
-            <h2>Work requests and scheduling demo</h2>
-            <p>Sample activity and controls have no effect on your live profile or bookings.</p>
             <div className="kpis">
               <KpiCard title="Pending requests" value={pendingCount} note="Awaiting response" />
               <KpiCard title="Completed jobs" value="24" note="Verified by clients" />
@@ -127,15 +168,6 @@ export default function WorkerDashboard({ session, catalog, requests, onRequest,
             </div>
 
             <IncomingRequests requests={requests} onRequest={onRequest} />
-            <div className="panel list-panel status-box">
-              <div className="status-toggle">
-                <span>Demo availability</span>
-                <button className={`switch ${available ? 'on' : ''}`} type="button"
-                  onClick={() => setAvailable(!available)} role="switch"
-                  aria-checked={available} aria-label="Demo availability" />
-              </div>
-            </div>
-
             <div className="panel list-panel upcoming-jobs">
               <div className="title-row">
                 <h3>📅 Upcoming jobs</h3>
@@ -149,6 +181,7 @@ export default function WorkerDashboard({ session, catalog, requests, onRequest,
                 <span className="pill green">Accepted</span>
               </div>
             </div>
+            <ManageAvailability withSession={session.withSession} />
           </div>
 
           <WorkerProfilePanel session={session} catalog={catalog} />

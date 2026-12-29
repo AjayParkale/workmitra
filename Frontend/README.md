@@ -1,8 +1,8 @@
 # WorkMitra frontend
 
 The React frontend uses the Spring Boot API for authentication, the skills
-catalog, public worker discovery, and worker profile editing. AI matching,
-bookings, scheduling, and admin actions use sample data that resets on reload.
+catalog, public worker discovery, worker profile editing, and worker availability. AI matching,
+bookings, and admin actions use sample data that resets on reload.
 See [project progress](../PROGRESS.md).
 
 ## Run locally
@@ -21,7 +21,7 @@ base URL is `http://localhost:8080/api/v1`. To override it, set
 Vite. For a different frontend origin, include it in the backend
 `CORS_ALLOWED_ORIGINS` setting.
 
-Run `npm test` for authentication, worker API, profile validation, and demo matching tests and `npm run build` for a
+Run `npm test` for authentication, worker API, profile validation, availability, and demo matching tests and `npm run build` for a
 production build.
 
 ## Authentication and sessions
@@ -46,25 +46,52 @@ An empty selection hides the profile from public discovery. Remove or replace
 inactive skills before saving. The bio is public, so keep contact and exact
 location details out of it.
 
-Both owner requests use the existing auth session. HTTP 401 and inactive
+Profile and availability requests use the existing auth session. HTTP 401 and inactive
 account errors clear the session. An ordinary permission denial retains it.
 The editor shows field errors and keeps the draft when a save fails.
 
 Bookings for live profiles are unavailable. The AI Match demo can open a
 sample booking form using fictional workers. Demo requests do not contact
-anyone or affect live profiles. Demo scheduling and admin controls operate
-on sample data.
+anyone or affect live profiles. Admin controls use sample data.
 
-## Verification status (28 December 2026)
+## Manage Availability
 
-- All 27 automated tests passed.
-- Production build succeeded.
+Open Manage Availability below Upcoming Jobs. The Weekly hours and Time off
+tabs preserve drafts when you switch between them. In Weekly hours, select
+Mon–Sat, All days or Clear all to replace the draft. Enabling a day adds
+09:00–18:00. Copy replaces the other enabled days’ shifts with that day’s
+schedule. Save Schedule replaces the entire week. Failed saves keep the draft.
+
+Add multiple shifts per day, including adjacent slots. Split overnight work
+using the 24:00 toggle and a new shift starting at 00:00 the next day.
+
+Time off overrides weekly hours. Choose a custom range or a full day from
+midnight to the following midnight. Both editors use India Standard Time
+(+05:30) regardless of browser timezone. Reasons are private and optional,
+with a limit of 500 Unicode code points after trimming. The list shows
+current and upcoming periods in pages of 20. Delete a period with confirmation
+and add a replacement to change it.
+
+The dashboard uses all five [availability endpoints](../docs/API_CONTRACT.md#worker-availability).
+Failed loads offer retry. Logout and account changes clear the editors.
+
+## Verification status (29 December 2026)
+
+- Tasks 04C and 04D are complete. All 40 frontend tests passed, including 13
+  availability tests. The production build and `git diff --check` passed.
+  The previously verified backend suite passed 60/60.
+- Manual availability checks confirmed preset persistence, multiple shifts,
+  overlap rejection, adjacent slots, day toggles, copying and 24:00 endings.
+- Full-day time off worked across year-end. Overlaps were rejected and
+  deletion succeeded. Backend recovery, worker data isolation, responsive
+  layout and draft preservation were verified.
 - Manual worker registration, profile editing, persistence,
   discovery, filtering, privacy and validation verified.
 - Backend connection failure and recovery verified.
 - Authentication and role-based access previously verified.
-- Manual session expiry, catalog deactivation and admin
-  login verification remain pending.
+
+Pending manual checks include the final dashboard spacing and card alignment,
+session expiry, catalog deactivation and admin login.
 
 ## Source guide
 

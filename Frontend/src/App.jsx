@@ -78,7 +78,6 @@ export default function App() {
   const [bookings, setBookings] = useState(sampleBookings);
   const [requests, setRequests] = useState(sampleRequests);
   const [verificationQueue, setVerificationQueue] = useState(sampleVerification);
-  const [available, setAvailable] = useState(true);
 
   // Popups and feedback messages
   const [modal, setModal] = useState(null);
@@ -279,8 +278,6 @@ export default function App() {
             catalog={catalog}
             requests={requests}
             onRequest={respondToRequest}
-            available={available}
-            setAvailable={setAvailable}
           />
         )}
 

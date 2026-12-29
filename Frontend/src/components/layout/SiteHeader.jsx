@@ -60,7 +60,7 @@ export default function SiteHeader({ page, menuOpen, onMenuToggle, onNavigate, o
     <>
       <div className="announce">
         <strong>REACT FRONTEND PREVIEW</strong>
-        {' '}· Live worker directory. AI matching, bookings and scheduling are demo features.
+        {' '}· Live worker directory and availability. AI matching, bookings and admin tools are demos.
         {message && (status === 'signedOut' || status === 'retry') && <span role="status"> · {message}</span>}
       </div>
 

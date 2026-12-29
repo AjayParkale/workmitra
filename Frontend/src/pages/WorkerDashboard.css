@@ -1,40 +1,115 @@
-.status-toggle {
+.page-head.worker-welcome {
+  padding-bottom: 32px;
+}
+
+.work-requests-heading {
+  grid-column: 1 / -1;
+}
+
+.work-requests-heading p {
+  margin-bottom: 0;
+}
+
+.availability {
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+
+.week-presets {
+  margin-top: 16px;
+}
+
+.week-day,
+.week-shift {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-weight: 700;
-  font-size: 12px;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
-.switch {
-  height: 26px;
-  width: 47px;
-  display: inline-flex;
+.week-day {
+  border-top: 1px solid #edf2f2;
+  padding: 9px 0;
+  font-size: 13px;
+}
+
+.week-day:last-of-type {
+  margin-bottom: 12px;
+}
+
+.week-day label {
+  display: flex;
   align-items: center;
-  background: #d8e0e4;
+  gap: 6px;
+  width: 108px;
+  font-weight: 700;
+}
+
+.week-shifts {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 350px;
+  min-width: 0;
+}
+
+.week-shift .input {
+  width: 110px;
+  padding: 6px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.week-day .btn.sm {
+  min-height: 33px;
+  padding: 6px 8px;
+}
+
+@media (max-width: 580px) {
+  .week-shifts {
+    flex-basis: 100%;
+  }
+
+  .week-shift .input {
+    width: calc((100% - 22px) / 2);
+  }
+}
+
+.dashboard-grid > div {
+  min-width: 0;
+}
+
+.availability fieldset {
   border: 0;
-  border-radius: 30px;
-  padding: 3px;
-  transition: background .2s;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
 }
 
-.switch::after {
-  content: '';
-  display: block;
-  height: 20px;
-  width: 20px;
-  border-radius: 50%;
-  background: white;
-  box-shadow: 0 1px 3px #0002;
-  transition: transform .2s;
+.availability .form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
 }
 
-.switch.on {
-  background: #009c87;
+.availability .request-row {
+  flex-wrap: wrap;
 }
 
-.switch.on::after {
-  transform: translateX(21px);
+.availability .request-row > div {
+  min-width: 0;
+}
+
+.availability .input {
+  min-width: 0;
+}
+
+.availability .button-pair {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.availability [role="alert"] {
+  color: #a52727;
 }
 
 .worker-profile-subtitle {
