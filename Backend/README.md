@@ -33,7 +33,7 @@ export JWT_SECRET="$(openssl rand -base64 32)"
 mvn spring-boot:run
 ```
 
-### PostgreSQL prerequisite for Flyway V3
+### PostgreSQL prerequisite for Flyway V3 and V4
 
 Install the PostgreSQL `btree_gist` extension files on the server. Enable the
 extension once in each database, including `workmitra_test`. A database
@@ -52,6 +52,8 @@ V3 looks up the installed schema in `pg_extension` and temporarily adds it
 after the Flyway target schema while creating the GiST exclusion constraint.
 It restores the original search path. The extension stays outside disposable
 test schemas and survives their cleanup.
+V4 uses the same schema lookup and restores the original search path after
+creating the reservation exclusion constraint.
 
 ## Try the authentication API
 
@@ -142,6 +144,39 @@ and transaction timestamp for the count and results. Writes use READ COMMITTED
 and lock the user, recheck account status and role, then lock the worker
 profile before reading or changing availability.
 
+## Booking and quotation migration (Task 05B-1)
+
+Flyway V4 defines `service_requests`, `bookings`, `booking_workers`,
+`quotations`, `job_completions` and `booking_events`. Booking APIs are
+planned separately. See the [V4 transaction plan](../docs/API_CONTRACT.md#v4-transaction-and-availability-plan).
+
+The partial unique index limits each request to one active attempt. GiST
+protects the entire half-open reservation, including overnight gaps. Daily
+coverage and time-off checks use Asia/Kolkata work intervals. The deferred
+`worker_schedules_booking_coverage` trigger checks the final union of active
+shifts at commit, so a replacement can delete old shifts before inserting
+new ones. Completed assignments retain reservations but no longer restrict
+availability edits. Cancelled assignments preserve their historical range.
+
+Use READ COMMITTED. Writers must acquire locks in the documented order,
+ascending by ID within each table. Prelock users and profiles, then catalog,
+requests, bookings, assignments, quotations and completions as applicable.
+The availability and assignment triggers also lock the worker profile.
+Deferred checks read the final state without acquiring earlier locks.
+Direct multi-row SQL writers must follow the same prelocking protocol.
+
+Triggers freeze confirmed requirements and reservations, validate state
+transitions, preserve quotation history and enforce a single approved
+quote. Completion disputes reuse the same row and retain report and
+dispute events. The service must append events in the same transaction.
+Only group outcomes can use the wider schema's cancellation path from
+COMPLETION_PENDING. V4 keeps payment status at NOT_REPORTED.
+
+The current availability service still needs to translate V4 constraint
+failures, including commit-time failures, to the contract's 400 schedule
+and 409 time-off errors. The migration supplies constraint names
+`worker_schedules_booking_coverage` and `worker_time_off_validate_conflicts`.
+
 ## Run the backend tests
 
 Configure `TEST_DB_URL=jdbc:postgresql://localhost:5432/workmitra_test` and set
@@ -153,8 +188,21 @@ schemas after the run. The API integration tests use a signing key from test
 resources. The V1 migration tests target version 1. The V2 migration tests
 cover a fresh catalog, V1 upgrades, and category conflicts. V3 tests cover
 fresh installation, V2 upgrades, extension visibility and constraints.
+The V3 migration suite stays pinned to version 3. `BookingMigrationTest`
+targets V4 with 12 tests for fresh installation, V3 upgrade, SQL integrity,
+schedule replacement and concurrent writes. Use `mvn -Dtest=BookingMigrationTest test`
+with the configured disposable database.
 
-### Latest verification — Task 04B (29 December 2026)
+### Task 05B-1 verification (complete)
+
+All 72 backend tests passed with zero failures, errors or skips. Flyway
+successfully applied V4 to `workmitra_db`. All four migrations succeeded
+and all 13 application tables were verified.
+
+Task 05B-2 will implement the booking APIs and map availability conflicts
+to the contract's HTTP 400 and 409 responses.
+
+### Previous verification — Task 04B (29 December 2026)
 
 All 60 backend automated tests passed with 0 failures, 0 errors and 0 skipped.
 Maven reported `BUILD SUCCESS`. The `btree_gist` extension is enabled in

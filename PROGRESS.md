@@ -89,7 +89,16 @@
 
 **Known MVP limitation:** If the first POST succeeds but its response is lost, the client cannot recover the serviceRequestId through these routes. Once the ID is known, retry booking creation alone.
 
+## Task 05B-1 — Booking and Quotation Database Migration
+
+- [x] Added the six-table V4 migration, including reservation exclusion, active-attempt uniqueness, frozen requirements, quotation revisions, completion transitions and append-only events.
+- [x] Added profile locking and deferred availability checks for committed work. The schedule trigger validates the final union after DELETE-before-INSERT replacement. Individual cancellation from COMPLETION_PENDING is barred under Task 05A. The wider schema allows group outcomes.
+- [x] Added 12 disposable-schema tests for installation, V3 upgrade, retained data, constraints, triggers and concurrent transactions. The existing availability migration suite already targets V3.
+- [x] All 72 backend tests passed with zero failures, errors or skips.
+- [x] V4 applied successfully to `workmitra_db`. All four Flyway migrations succeeded and all 13 application tables were verified.
+- [x] Task 05B-1 complete.
+
 ## Upcoming
 
-- [ ] Next task — Task 05B — V4 booking, quotation and job completion backend implementation.
+- [ ] Task 05B-2 — Implement booking, quotation and job completion APIs. Map availability conflicts to HTTP 400 for schedule coverage and 409 for time off.
 - [ ] Implement the remaining approved tables gradually through new Flyway migrations as their features are built. See the [roadmap](docs/ROADMAP.md) for bookings, quotations, Gemini matching, group jobs, reviews and admin workflows.
