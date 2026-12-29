@@ -3,7 +3,7 @@ import React from 'react';
 export default function Modal({ title, eyebrow, children, onClose, large = false }) {
   function closeWhenClickingBackdrop(event) {
     if (event.target === event.currentTarget) {
-      onClose();
+      onClose?.();
     }
   }
 
@@ -23,6 +23,7 @@ export default function Modal({ title, eyebrow, children, onClose, large = false
           <button
             className="icon-btn"
             type="button"
+            disabled={!onClose}
             onClick={onClose}
             aria-label={`Close ${title}`}
           >

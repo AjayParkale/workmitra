@@ -9,7 +9,7 @@ export default function SiteFooter() {
             Smart Local Worker Finder · Final-year project React frontend
           </div>
         </div>
-        <div>Live worker directory · Booking and payments demo only</div>
+        <div>Live individual bookings · Pay workers directly · AI Match and Admin demos</div>
       </div>
     </footer>
   );

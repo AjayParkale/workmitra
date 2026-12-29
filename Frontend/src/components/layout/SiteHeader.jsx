@@ -3,7 +3,7 @@ import { ROLE_LABELS } from '../../utils/authValidation.js';
 const NAVIGATION_ITEMS = [
   { page: 'home', label: 'Home' },
   { page: 'workers', label: 'Find Workers' },
-  { page: 'ai', label: 'AI Match ✨' },
+  { page: 'ai', label: 'AI Match Demo ✨' },
   { page: 'bookings', label: 'My Bookings' },
   { page: 'worker', label: 'For Workers' },
   { page: 'admin', label: 'Admin Demo' },
@@ -60,7 +60,7 @@ export default function SiteHeader({ page, menuOpen, onMenuToggle, onNavigate, o
     <>
       <div className="announce">
         <strong>REACT FRONTEND PREVIEW</strong>
-        {' '}· Live worker directory and availability. AI matching, bookings and admin tools are demos.
+        {' '}· Live worker directory, availability and individual bookings. AI matching and admin tools are demos.
         {message && (status === 'signedOut' || status === 'retry') && <span role="status"> · {message}</span>}
       </div>
 

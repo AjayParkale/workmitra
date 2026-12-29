@@ -108,7 +108,23 @@
 - [x] Verified that overlapping time off returned `409 TIME_OFF_CONFLICT`. Cancellation and worker rejection reopened the request. Retrying with the same request ID preserved earlier attempts in history.
 - [x] Task 05B-2 complete.
 
+## Task 05C — Frontend Individual Booking, Quotation and Job Completion Integration
+
+- [x] Connected all eleven booking endpoints. Customers can invite one worker, view paginated history, decide quotations and confirm or dispute completion. Workers can respond, quote, revise, start and report completion. Both dashboards enforce the cancellation states.
+- [x] Added IST scheduling with 24:00 rollover, immutable requirements, request ID reuse, cross-page recovery checks, assignment-specific report decisions and session isolation. Worker counts use all pages. AI Match and Admin remain demos.
+- [x] Frontend `npm test` passed five files. `node --test --test-isolation=none src/utils/*.test.js` passed 59/59 cases (40 existing and 19 new). All 32 booking and availability cases passed with `TZ=America/Los_Angeles`. Production build and `git diff --check` passed.
+- [x] Manual browser tests passed for the full individual booking lifecycle, privacy, quotation revisions, completion disputes and confirmation, retries and cancellation.
+- [x] Task 05C implementation complete.
+
+The request ID is held in memory. A lost first response cannot be recovered through these endpoints. A deliberate fresh request can leave an unused open request.
+
+### Pending manual edge-case checks
+
+- [ ] Verify recovery after lost service-request and invitation responses.
+- [ ] Check availability conflicts and stale completion reports.
+- [ ] Check duplicate submissions and late responses during logout or account changes.
+- [ ] Verify responsive booking layouts on mobile devices.
+
 ## Upcoming
 
-- [ ] Task 05C — Integrate individual bookings, quotations and job completion into the frontend.
 - [ ] Implement the remaining approved tables gradually through new Flyway migrations as their features are built. See the [roadmap](docs/ROADMAP.md) for bookings, quotations, Gemini matching, group jobs, reviews and admin workflows.

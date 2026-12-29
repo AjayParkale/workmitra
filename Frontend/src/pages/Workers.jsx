@@ -5,7 +5,7 @@ import useRequest from '../hooks/useRequest.js';
 import { workerApi } from '../utils/workerApi.js';
 import { changeWorkerFilter, INITIAL_FILTERS } from '../utils/workerDiscovery.js';
 
-export default function Workers({ initialFilters, catalog, onProfile, navigate }) {
+export default function Workers({ initialFilters, catalog, onProfile, onBook, navigate }) {
   const [filters, setFilters] = useState(() => ({ ...INITIAL_FILTERS, ...initialFilters, page: 1 }));
   const [delay, setDelay] = useState(0);
   const [mobileFilters, setMobileFilters] = useState(false);
@@ -57,7 +57,7 @@ export default function Workers({ initialFilters, catalog, onProfile, navigate }
                 <div className="result-toolbar">
                   <b>{data.pagination.totalItems} {data.pagination.totalItems === 1 ? 'worker' : 'workers'} found</b>
                 </div>
-                {data.items.map((worker) => <WorkerCard key={worker.workerId} worker={worker} onProfile={onProfile} />)}
+                {data.items.map((worker) => <WorkerCard key={worker.workerId} worker={worker} onProfile={onProfile} onBook={onBook} />)}
                 {!data.items.length && <div className="panel empty-state">
                   <div className="empty-search-icon" aria-hidden="true">🔎</div>
                   <h3>{data.pagination.totalItems ? 'No workers on this page' : 'No matching workers'}</h3>

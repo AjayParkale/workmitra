@@ -3,53 +3,68 @@ import WeeklyScheduleEditor from '../components/workers/WeeklyScheduleEditor.jsx
 import TimeOffManager from '../components/workers/TimeOffManager.jsx';
 import WorkerProfileEditor from '../components/workers/WorkerProfileEditor.jsx';
 import { VerificationBadges } from '../components/workers/WorkerBadges.jsx';
+import useBookingAction from '../hooks/useBookingAction.js';
 import useRequest from '../hooks/useRequest.js';
 import { workerApi, workerErrorMessage } from '../utils/workerApi.js';
 import { rateLabel } from '../utils/workerDiscovery.js';
 import { inactiveSelection } from '../utils/workerProfile.js';
 import KpiCard from '../components/ui/KpiCard.jsx';
+import BookingDetail, { ist, label } from '../components/BookingDetail.jsx';
+import { allBookings, workerJobs } from '../utils/booking.js';
+import { bookingError } from '../utils/bookingApi.js';
 
-function IncomingRequests({ requests, onRequest }) {
-  return (
-    <div className="panel list-panel">
-      <div className="title-row">
-        <h3>📥 Incoming work requests</h3>
-        <span className="pill orange">Action needed</span>
+function JobList({ title, items, select, busy }) {
+  return <section className="panel list-panel upcoming-jobs">
+    <div className="title-row"><h3>{title}</h3></div>
+    {!items.length && <p>No jobs here yet.</p>}
+    {items.map(item => <div className="request-row" key={item.bookingId}>
+      <div>
+        <h4>Booking #{item.bookingId} · {label(item.status)}</h4>
+        <p>Skill #{item.skillId} · {ist(item.startAt)} – {ist(item.endAt)}</p>
       </div>
+      <button className="btn sm secondary" type="button" disabled={busy} onClick={() => select(item.bookingId)}>View booking</button>
+    </div>)}
+  </section>;
+}
 
-      {requests.map((request) => (
-        <div className="request-row" key={request.id}>
-          <div>
-            <h4>{request.job}</h4>
-            <p>{request.customer} · {request.time} · {request.distance}</p>
-          </div>
+function WorkerBookings({ session }) {
+  const { withSession } = session;
+  const load = useCallback(signal => allBookings(withSession, signal), [withSession]);
+  const history = useRequest(load);
+  const mutation = useBookingAction();
+  const [selected, setSelected] = useState(null);
+  const jobs = history.data && workerJobs(history.data);
 
-          {request.status === 'Pending' ? (
-            <div className="button-pair">
-              <button
-                className="btn sm secondary"
-                type="button"
-                onClick={() => onRequest(request.id, 'Declined')}
-              >
-                Decline
-              </button>
-              <button
-                className="btn sm"
-                type="button"
-                onClick={() => onRequest(request.id, 'Accepted')}
-              >
-                Accept
-              </button>
-            </div>
-          ) : (
-            <span className={`pill ${request.status === 'Accepted' ? 'green' : 'orange'}`}>
-              {request.status}
-            </span>
-          )}
-        </div>
-      ))}
-    </div>
-  );
+  function select(id) {
+    setSelected(id);
+    window.scrollTo(0, 0);
+  }
+
+  return <>
+    {selected && <section className="panel booking-card selected-booking">
+      <div className="booking-top">
+        <h3>Booking #{selected}</h3>
+        <button type="button" className="btn sm secondary" disabled={mutation.busy} onClick={() => setSelected(null)}>Close details</button>
+      </div>
+      <BookingDetail key={selected} bookingId={selected} session={session} mutation={mutation} refreshHistory={history.retry} />
+    </section>}
+    {history.loading && <p role="status">Loading bookings…</p>}
+    {history.error && <>
+      <p role="alert">{bookingError(history.error)}</p>
+      <button className="btn secondary" type="button" onClick={history.retry}>Retry</button>
+    </>}
+    {jobs && <>
+      <div className="kpis">
+        <KpiCard title="Pending requests" value={jobs.pending.length} note="Awaiting response" />
+        <KpiCard title="Completed jobs" value={jobs.completed} note="Confirmed by customers" />
+        <KpiCard title="Upcoming jobs" value={jobs.upcoming.length} note="Accepted" />
+      </div>
+      <JobList title="📥 Incoming work requests" items={jobs.pending} select={select} busy={mutation.busy} />
+      <JobList title="📅 Upcoming jobs" items={jobs.upcoming} select={select} busy={mutation.busy} />
+      <JobList title="Work in progress" items={jobs.active} select={select} busy={mutation.busy} />
+      <JobList title="Past bookings" items={jobs.past} select={select} busy={mutation.busy} />
+    </>}
+  </>;
 }
 
 function WorkerProfilePanel({ session, catalog }) {
@@ -139,9 +154,7 @@ function ManageAvailability({ withSession }) {
   );
 }
 
-export default function WorkerDashboard({ session, catalog, requests, onRequest }) {
-  const pendingCount = requests.filter((request) => request.status === 'Pending').length;
-
+export default function WorkerDashboard({ session, catalog }) {
   return (
     <section className="view active">
       <div className="container">
@@ -153,34 +166,10 @@ export default function WorkerDashboard({ session, catalog, requests, onRequest 
 
         <div className="dashboard-grid">
           <div className="work-requests-heading">
-            <h2>Work requests and bookings · Demo</h2>
-            <p>Sample requests and jobs are separate from your saved availability.</p>
+            <h2>Work requests and bookings</h2>
           </div>
           <div>
-            <div className="kpis">
-              <KpiCard title="Pending requests" value={pendingCount} note="Awaiting response" />
-              <KpiCard title="Completed jobs" value="24" note="Verified by clients" />
-              <KpiCard
-                title="Average rating"
-                value={<>4.8<span className="kpi-rating"> ★</span></>}
-                note="From 18 reviews"
-              />
-            </div>
-
-            <IncomingRequests requests={requests} onRequest={onRequest} />
-            <div className="panel list-panel upcoming-jobs">
-              <div className="title-row">
-                <h3>📅 Upcoming jobs</h3>
-                <span className="pill teal">Confirmed</span>
-              </div>
-              <div className="request-row">
-                <div>
-                  <h4>Kitchen pipe repair</h4>
-                  <p>Customer: Neha P. · Tomorrow, 10:00 AM</p>
-                </div>
-                <span className="pill green">Accepted</span>
-              </div>
-            </div>
+            <WorkerBookings session={session} />
             <ManageAvailability withSession={session.withSession} />
           </div>
 

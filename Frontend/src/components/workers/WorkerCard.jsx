@@ -2,7 +2,7 @@ import React from 'react';
 import { initials, rateLabel } from '../../utils/workerDiscovery.js';
 import { VerificationBadges } from './WorkerBadges.jsx';
 
-export default function WorkerCard({ worker, onProfile }) {
+export default function WorkerCard({ worker, onProfile, onBook }) {
   return (
     <article className="panel worker-card">
       <div className="avatar a1" aria-hidden="true">{initials(worker.fullName)}</div>
@@ -20,7 +20,7 @@ export default function WorkerCard({ worker, onProfile }) {
         {worker.bio && <div className="worker-desc worker-description">{worker.bio}</div>}
         <div className="worker-actions">
           <button className="btn sm secondary" type="button" onClick={() => onProfile(worker.workerId)}>View profile →</button>
-          <small>Booking is demo only.</small>
+          <button className="btn sm" type="button" onClick={() => onBook(worker)}>Request worker</button>
         </div>
       </div>
       <div className="worker-price"><strong>{rateLabel(worker)}</strong></div>

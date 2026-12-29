@@ -242,44 +242,6 @@ export const serviceCategories = [
   }
 ];
 
-export const sampleBookings = [
-  {
-    "id": 1001,
-    "name": "Rahul Sharma",
-    "job": "Bathroom tap repair",
-    "date": "Tomorrow · 10:00 AM",
-    "status": "Confirmed",
-    "progress": 2
-  },
-  {
-    "id": 1002,
-    "name": "Santosh Pawar",
-    "job": "Farm harvesting (3 workers requested)",
-    "date": "Saturday · 8:00 AM",
-    "status": "Awaiting worker response",
-    "progress": 1
-  }
-];
-
-export const sampleRequests = [
-  {
-    "id": 1,
-    "customer": "Neha Kulkarni",
-    "job": "Repair leaking kitchen pipe",
-    "time": "Tomorrow · 10:00 AM",
-    "distance": "2.5 km",
-    "status": "Pending"
-  },
-  {
-    "id": 2,
-    "customer": "Akash Desai",
-    "job": "Fix bathroom tap",
-    "time": "Friday · 2:00 PM",
-    "distance": "3.1 km",
-    "status": "Pending"
-  }
-];
-
 export const sampleVerification = [
   {
     "id": 1,

@@ -5,7 +5,7 @@ import { initials, rateLabel } from '../../utils/workerDiscovery.js';
 import { workerApi, workerErrorMessage } from '../../utils/workerApi.js';
 import useRequest from '../../hooks/useRequest.js';
 
-export default function WorkerProfileModal({ workerId, onClose }) {
+export default function WorkerProfileModal({ workerId, onClose, onBook }) {
   const load = useCallback((signal) => workerApi.worker(workerId, signal), [workerId]);
   const { data: worker, error, loading, retry } = useRequest(load);
 
@@ -37,7 +37,7 @@ export default function WorkerProfileModal({ workerId, onClose }) {
             {worker.skills.map((skill) => <span className="pill teal" key={skill.skillId}>{skill.name} · {skill.category.name}</span>)}
           </div>
         </section>
-        <div className="privacy-note">Booking is demo only. Requests for this profile are unavailable.</div>
+        <button className="btn wide" type="button" onClick={() => onBook(worker)}>Request worker</button>
       </>}
     </Modal>
   );

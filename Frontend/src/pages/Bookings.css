@@ -1,8 +1,12 @@
+.bookings-page {
+  padding-bottom: 90px;
+}
+
 .booking-list {
   display: grid;
-  grid-template-columns: repeat(2,1fr);
+  grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 16px;
-  padding-bottom: 90px;
+  margin-bottom: 20px;
 }
 
 .booking-card {
@@ -48,7 +52,54 @@
   margin-top: 9px;
 }
 
-.demo-label {
-  font-size: 11px;
-  color: var(--teal);
+.booking-card,
+.booking-form {
+  overflow-wrap: anywhere;
+}
+
+.selected-booking {
+  margin-bottom: 18px;
+}
+
+.booking-detail details {
+  margin: 16px 0;
+}
+
+.booking-detail summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.bookings-page .button-pair,
+.booking-detail .button-pair,
+.booking-top,
+.booking-bottom {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.booking-form fieldset,
+.booking-detail fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.booking-form .input {
+  min-width: 0;
+}
+
+.booking-form [role="alert"],
+.booking-detail [role="alert"] {
+  color: #a52727;
+}
+
+@media (max-width: 680px) {
+  .booking-list,
+  .booking-form .form-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
 }

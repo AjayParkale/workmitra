@@ -45,7 +45,7 @@ export function schedulePayload(draft) {
   return { slots };
 }
 
-function timestamp(value) {
+export function timestamp(value) {
   const [date, time, extra] = value.split('T');
   const calendar = new Date(date);
   if (extra !== undefined || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !clock.test(time) ||
@@ -55,13 +55,17 @@ function timestamp(value) {
   return `${value}:00${offset}`;
 }
 
+export function nextMidnight(date) {
+  const next = new Date(date);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return `${next.toISOString().split('T')[0]}T00:00`;
+}
+
 export function timeOffPayload({ fullDay, date, start, end, reason = '' }, now = Date.now()) {
   const startAt = timestamp(fullDay ? `${date}T00:00` : start);
   if (fullDay) {
     // A date-only ISO string is parsed at UTC midnight, independent of the browser zone.
-    const next = new Date(date);
-    next.setUTCDate(next.getUTCDate() + 1);
-    end = `${next.toISOString().split('T')[0]}T00:00`;
+    end = nextMidnight(date);
   }
   const endAt = timestamp(end);
   if (Date.parse(endAt) <= Date.parse(startAt) || Date.parse(endAt) <= now) {

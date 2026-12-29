@@ -10,7 +10,7 @@ const EXAMPLE_REQUESTS = [
 
 const BENEFITS = [
   { icon: '✓', title: 'Worker verification' },
-  { icon: '✦', title: 'AI-powered discovery' },
+  { icon: '✦', title: 'AI matching demo' },
   { icon: '◎', title: 'Nearby service providers' },
   { icon: '☆', title: 'Fair chance for new workers' },
 ];
@@ -29,7 +29,7 @@ const HIRING_STEPS = [
   {
     number: '03',
     title: 'Book and get it done',
-    description: 'Explore how requests and bookings work in the demo.',
+    description: 'Request a worker, approve a quotation and confirm completion in My Bookings.',
   },
 ];
 

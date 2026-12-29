@@ -4,6 +4,7 @@ import SiteHeader from './components/layout/SiteHeader.jsx';
 import SiteFooter from './components/layout/SiteFooter.jsx';
 import WorkerProfileModal from './components/modals/WorkerProfileModal.jsx';
 import WorkRequestModal from './components/modals/WorkRequestModal.jsx';
+import BookingModal, { newDraft } from './components/modals/BookingModal.jsx';
 import AuthModal from './components/modals/AuthModal.jsx';
 
 import Home from './pages/Home.jsx';
@@ -15,8 +16,6 @@ import AdminDashboard from './pages/AdminDashboard.jsx';
 
 import {
   demoWorkers,
-  sampleBookings,
-  sampleRequests,
   sampleVerification,
 } from './data/demoData.js';
 import { interpretRequirement } from './utils/matching.js';
@@ -74,20 +73,26 @@ export default function App() {
   const [aiText, setAiText] = useState('');
   const [aiResult, setAiResult] = useState(null);
 
-  // Sample state (will be replaced by Spring Boot API data)
-  const [bookings, setBookings] = useState(sampleBookings);
-  const [requests, setRequests] = useState(sampleRequests);
   const [verificationQueue, setVerificationQueue] = useState(sampleVerification);
 
   // Popups and feedback messages
   const [modal, setModal] = useState(null);
   const [selectedWorkerId, setSelectedWorkerId] = useState(null);
+  const [booking, setBooking] = useState(null);
+  const [selection, setSelection] = useState(null);
+  const [historyRevision, setHistoryRevision] = useState(0);
   const [demoBookingWorker, setDemoBookingWorker] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
   const toastTimer = useRef(null);
   const authModalOpen = modal === 'login' || modal === 'register';
   const requiredRole = DASHBOARD_ROLES[page];
   const dashboardAllowed = session.status === 'signedIn' && session.user.role === requiredRole;
+
+  if (selection && selection.owner !== session.user) setSelection(null);
+  if (booking && booking.owner !== session.user) {
+    setBooking(null);
+    if (modal === 'invite') setModal(null);
+  }
 
   const needsCatalog = page === 'home' || page === 'workers' || (page === 'worker' && dashboardAllowed);
   const catalog = useRequest(needsCatalog ? workerApi.catalog : null);
@@ -129,7 +134,7 @@ export default function App() {
     if (!modal) return;
 
     function onEscape(event) {
-      if (event.key === 'Escape' && !authModalOpen) setModal(null);
+      if (event.key === 'Escape' && !authModalOpen && modal !== 'invite') setModal(null);
     }
 
     const previousOverflow = document.body.style.overflow;
@@ -166,35 +171,44 @@ export default function App() {
     setModal('booking');
   }
 
-  function createDemoBooking({ description, date, time }) {
-    if (!demoBookingWorker) return;
-
-    setBookings((currentBookings) => {
-      const highestId = Math.max(1002, ...currentBookings.map((booking) => booking.id));
-      const newBooking = {
-        id: highestId + 1,
-        name: demoBookingWorker.name,
-        job: description,
-        date: `${date} · ${time}`,
-        status: 'Awaiting worker response',
-        progress: 1,
-      };
-
-      return [newBooking, ...currentBookings];
-    });
-
-    setModal(null);
-    navigate('bookings');
-    notify('Demo work request created. No real worker was contacted.');
+  function openBooking(worker) {
+    if (session.status === 'signedOut') {
+      setModal('login');
+      return;
+    }
+    if (session.user?.role !== 'CUSTOMER') {
+      notify('Log in with a customer account to book a worker.');
+      return;
+    }
+    if (booking && booking.worker.workerId !== worker.workerId) {
+      if (!window.confirm('Discard your current booking draft? A saved request may remain open.')) return;
+    }
+    if (booking?.worker.workerId !== worker.workerId) {
+      setBooking({ owner: session.user, worker, draft: newDraft(worker) });
+    }
+    setModal('invite');
   }
 
-  function respondToRequest(requestId, status) {
-    setRequests((currentRequests) =>
-      currentRequests.map((request) =>
-        request.id === requestId ? { ...request, status } : request
-      )
-    );
-    notify(`Demo request ${status.toLowerCase()}.`);
+  function checkHistory() {
+    setBooking(current => ({ ...current, checking: true }));
+    showHistory();
+  }
+
+  function showHistory() {
+    setModal(null);
+    navigate('bookings');
+  }
+
+  function onBooked(detail) {
+    setBooking(null);
+    setSelection({ owner: session.user, id: detail.bookingId });
+    setHistoryRevision(value => value + 1);
+    showHistory();
+  }
+
+  function createDemoBooking() {
+    setModal(null);
+    notify('Demo work request created. No real worker was contacted.');
   }
 
   function reviewWorker(workerId, status) {
@@ -249,6 +263,7 @@ export default function App() {
             initialFilters={directoryEntry}
             catalog={catalog}
             onProfile={showWorkerProfile}
+            onBook={openBooking}
             navigate={navigate}
           />
         )}
@@ -269,15 +284,19 @@ export default function App() {
           <DashboardAccess requiredRole={requiredRole} session={session} onLogin={() => setModal('login')} />
         )}
 
-        {page === 'bookings' && dashboardAllowed && <Bookings bookings={bookings} />}
+        {page === 'bookings' && dashboardAllowed && <Bookings key={session.user.id} session={session} initialId={selection?.id} revision={historyRevision}
+          onSelect={id => setSelection(id ? { owner: session.user, id } : null)}
+          resume={booking && (() => setModal('invite'))}
+          requestId={booking?.saved?.serviceRequestId}
+          checking={booking?.checking}
+          onChecked={() => setBooking(current => ({ ...current, checked: true, checking: false }))}
+          onRecovered={onBooked} />}
 
         {page === 'worker' && dashboardAllowed && (
           <WorkerDashboard
             key={session.user.id}
             session={session}
             catalog={catalog}
-            requests={requests}
-            onRequest={respondToRequest}
           />
         )}
 
@@ -292,8 +311,16 @@ export default function App() {
         <WorkerProfileModal
           key={selectedWorkerId}
           workerId={selectedWorkerId}
+          onBook={openBooking}
           onClose={() => setModal(null)}
         />
+      )}
+
+      {booking && booking.owner === session.user && (
+        <BookingModal key={booking.worker.workerId} open={modal === 'invite'}
+          booking={booking} update={changes => setBooking(current => ({ ...current, ...changes }))}
+          withSession={session.withSession} onClose={() => setModal(null)}
+          onHistory={checkHistory} onSuccess={onBooked} />
       )}
 
       {modal === 'booking' && demoBookingWorker && (
